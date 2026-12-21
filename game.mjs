@@ -2,6 +2,7 @@ import {randomUUID,randomInt} from 'node:crypto';
 export class RuleError extends Error {}
 const fail=m=>{throw new RuleError(m)};
 export const clean=(v,n)=>typeof v==='string'?v.trim().slice(0,n):'';
+const TURN_SECONDS=30;
 export class Game {
  constructor({code='TEST',now=()=>Date.now(),pick=n=>randomInt(n)}={}){this.code=code;this.now=now;this.pick=pick;this.players=[];this.host=null;this.phase='lobby';this.rev=0;this.deadline=null;this.round=0;this.order=[];this.turn=null;this.subject=null;this.target=null;this.question='';this.answer='';this.guess='';this.message='';this.proposals={};this.votes={};this.candidates=[];this.electorate=[];this.logs=[];this.chats=[];this.rank=0;this.seq=0;this.created=now();this.touched=now();}
  p(id){return this.players.find(p=>p.id===id)}
@@ -43,8 +44,30 @@ export class Game {
  reveal(answer){this.answer=answer;this.logs.push({question:this.question,answer,asker:this.turn,responder:this.target,round:this.round});this.logs=this.logs.slice(-200);this.phaseTo('reveal',5)}
  closeJudge(){const yes=Object.values(this.votes).filter(v=>v===true).length,need=Math.ceil(this.electorate.length/2);if(yes>=need)this.win();else{this.message=`정답 인정 ${yes} / ${this.electorate.length} · 오답`;this.phaseTo('miss',3)}}
  win(){const p=this.p(this.turn);p.rank=++this.rank;p.result='정답';this.phaseTo('success',5)}
- nextTurn(){if(this.active().length<=1){this.finish();return}let start=this.turn?this.order.indexOf(this.turn)+1:0;if(!this.round)this.round=1;for(let k=0;k<this.order.length;k++){if(start>=this.order.length){start=0;this.round++}const p=this.p(this.order[start++]);if(p.left||p.rank)continue;if(!p.connected)continue;this.turn=p.id;this.target=null;this.question='';this.answer='';this.guess='';this.message='';this.phaseTo('turn',10);return}this.turn=null;this.phaseTo('waiting',1)}
+ // Preview and advance use the same order without consuming a turn on a state refresh.
+ turnCandidate(){
+  let index=this.order.indexOf(this.turn)+1,round=this.round||1;
+  for(let k=0;k<this.order.length;k++){
+   if(index>=this.order.length){index=0;round++}
+   const p=this.p(this.order[index++]);
+   if(!p.left&&!p.rank&&p.connected)return {id:p.id,round};
+  }
+  return {id:null,round};
+ }
+ upcomingPlayer(){
+  if((!this.turn&&this.phase!=='countdown')||this.active().length<=1)return null;
+  const {id}=this.turnCandidate();
+  return id===this.turn?null:id;
+ }
+ nextTurn(){
+  if(this.active().length<=1){this.finish();return}
+  const {id,round}=this.turnCandidate();
+  this.turn=id;this.round=round;
+  if(!id){this.phaseTo('waiting',1);return}
+  this.target=null;this.question='';this.answer='';this.guess='';this.message='';
+  this.phaseTo('turn',TURN_SECONDS);
+ }
  finish(){const last=this.active();if(last.length===1){last[0].rank=++this.rank;last[0].result='미탈출'}this.turn=null;this.phaseTo('results')}
  tick(){const now=this.now();for(const p of this.players)if(!p.left&&!p.connected&&p.awayAt!==null&&now-p.awayAt>=60000)this.leave(p.id);if(!this.host)this.host=this.alive().filter(p=>p.connected).sort((a,b)=>(a.number??99)-(b.number??99))[0]?.id??null;if(this.deadline===null||now<this.deadline)return;switch(this.phase){case 'propose':this.closeProposals();break;case 'vote':this.closeVotes();break;case 'countdown':this.nextTurn();break;case 'turn':this.message='시간 초과 · 차례 패스';this.nextTurn();break;case 'answer':this.reveal('시간 내 답변하지 않았습니다');break;case 'reveal':case 'success':case 'miss':case 'waiting':this.nextTurn();break;case 'judge':this.closeJudge();break}}
- view(id){const me=this.p(id),setup=['propose','vote'].includes(this.phase),privateSetup=setup&&id===this.subject;return {code:this.code,rev:this.rev,seq:this.seq,phase:this.phase,deadline:this.deadline,serverNow:this.now(),me:id,host:this.host,round:this.round,turn:this.turn,subject:this.subject,subjectIndex:this.subjectIndex,order:this.order,answerer:this.target,question:this.question,answer:this.answer,guess:this.guess,message:this.message,players:this.players.map(p=>({id:p.id,name:p.name,avatar:p.avatar,number:p.number,ready:p.ready,connected:p.connected,left:p.left,awayAt:p.awayAt,rank:p.rank,result:p.result,secret:(this.phase==='results'||me?.rank||p.id!==id)?p.secret:null})),candidates:this.phase==='vote'&&!privateSetup?this.candidates:[],ownProposal:privateSetup?null:this.proposals[id]??null,ownVote:privateSetup?null:this.votes[id]??null,submitted:setup?Object.keys(this.proposals).filter(x=>!this.p(x)?.left):[],votesCount:privateSetup?0:Object.keys(this.votes).length,eligible:this.phase==='judge'?this.electorate.length:setup?this.alive().length-1:0,needed:this.phase==='judge'?Math.ceil(this.electorate.length/2):0,canJudge:this.phase==='judge'&&this.electorate.includes(id),logs:this.logs,chats:setup?[]:this.chats};}
+ view(id){const me=this.p(id),setup=['propose','vote'].includes(this.phase),privateSetup=setup&&id===this.subject;return {code:this.code,rev:this.rev,seq:this.seq,phase:this.phase,deadline:this.deadline,serverNow:this.now(),me:id,host:this.host,round:this.round,turn:this.turn,upNext:this.upcomingPlayer(),subject:this.subject,subjectIndex:this.subjectIndex,order:this.order,answerer:this.target,question:this.question,answer:this.answer,guess:this.guess,message:this.message,players:this.players.map(p=>({id:p.id,name:p.name,avatar:p.avatar,number:p.number,ready:p.ready,connected:p.connected,left:p.left,awayAt:p.awayAt,rank:p.rank,result:p.result,secret:(this.phase==='results'||me?.rank||p.id!==id)?p.secret:null})),candidates:this.phase==='vote'&&!privateSetup?this.candidates:[],ownProposal:privateSetup?null:this.proposals[id]??null,ownVote:privateSetup?null:this.votes[id]??null,submitted:setup?Object.keys(this.proposals).filter(x=>!this.p(x)?.left):[],votesCount:privateSetup?0:Object.keys(this.votes).length,eligible:this.phase==='judge'?this.electorate.length:setup?this.alive().length-1:0,needed:this.phase==='judge'?Math.ceil(this.electorate.length/2):0,canJudge:this.phase==='judge'&&this.electorate.includes(id),logs:this.logs,chats:setup?[]:this.chats};}
 }
