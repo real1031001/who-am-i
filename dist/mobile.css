@@ -1,0 +1,369 @@
+/* Loaded only at phone widths, or for an explicit desktop phone preview. */
+html { background:#0e1013; }
+body, #stage {background-image:url('assets/club-mobile.webp')}
+.portrait {background-image:url('assets/characters-mobile.webp')}
+body.is-mobile {
+  --gold:#e2bf80;
+  --line:#8a6c42;
+  --cream:#fff0cd;
+  --teal:#91ded3;
+  --night:#131a20;
+  --safe-bottom:max(6px,env(safe-area-inset-bottom));
+  --gutter:12px;
+  --space:10px;
+  --art:url('assets/club-mobile.webp');
+  display:flex; flex-direction:column;
+  width:var(--phone-w,100vw); height:var(--phone-h,100dvh); min-height:0;
+  position:fixed; top:var(--phone-top,0px); left:0; right:0; margin:0 auto;
+  padding:max(6px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) var(--safe-bottom) max(8px,env(safe-area-inset-left));
+  gap:7px; overflow:hidden; font:16px/1.4 system-ui,sans-serif;
+  color:#f4e7cb; background:linear-gradient(#130e0b36,#100f12af),var(--art) center/cover;
+  overflow-wrap:anywhere; -webkit-text-size-adjust:100%;
+}
+body.phone-demo {box-shadow:0 0 0 1px #9b7d47,0 10px 50px #0008}
+.is-mobile * {min-width:0}
+.is-mobile button {min-height:48px;padding:9px 12px;font-weight:650;line-height:1.25;touch-action:manipulation}
+.is-mobile input {font-size:16px;min-height:48px;padding:10px 12px}
+.is-mobile button:active:not(:disabled) {filter:brightness(1.3)}
+.is-mobile button:disabled {opacity:.48}
+.is-mobile button.selected, .is-mobile .selected:disabled {outline:2px solid var(--teal);outline-offset:-2px}
+.is-mobile header {
+  display:flex;flex-wrap:nowrap;flex:none;align-items:center;gap:6px;height:52px;
+  border:1px solid var(--line);padding:0 2px 0 11px;background:#14191ef7;
+}
+.is-mobile .brand {font:700 18px Georgia,serif;letter-spacing:1.5px;white-space:nowrap;color:var(--gold)}
+.is-mobile .brand small,.is-mobile #sound,.is-mobile #leave {display:none}
+.is-mobile #phase {order:0;width:auto;margin-left:auto;font-size:12px;color:#e2cfaa;text-align:right;line-height:1.25}
+.is-mobile #phoneSettings,.is-mobile #sheetClose {display:grid;place-items:center;flex:none;width:48px}
+.is-mobile #phoneSettings,.is-mobile #sheetClose,.is-mobile #phoneDock button {
+  box-shadow:none;border:none;background:none;color:var(--cream)
+}
+.is-mobile #connection {padding:0;position:absolute;top:0;right:0;z-index:5;pointer-events:none;font-size:11px}
+.is-mobile #connection:not(:empty) {background:#3f2720;padding:4px 10px}
+.is-mobile #connection.connected {display:none}
+.is-mobile #error {position:absolute;z-index:8;top:8px;left:10px;right:10px;margin:0;pointer-events:none;font-size:14px}
+.is-mobile #sheetError {color:#ffc3af;margin:0 0 8px}
+.is-mobile h1,.is-mobile .panel h1 {font-size:21px;line-height:1.38;word-break:keep-all;margin:4px 0 12px}
+.is-mobile h2 {font-size:20px}
+.is-mobile .muted,.is-mobile .wait {font-size:13px;line-height:1.55;margin:7px 0 0;color:#cfc1a6}
+.is-mobile .actions {gap:8px;flex-wrap:nowrap;margin-top:var(--space)}
+.is-mobile .actions button {padding-inline:6px}
+.is-mobile .actions button.danger {background:#702c36}
+
+/* Entry: carry the invite code above the fold and open the clocks on demand. */
+.is-mobile[data-phase=welcome] header {justify-content:center;padding:0;border:double 4px var(--line)}
+.is-mobile[data-phase=welcome] .brand {font-size:24px;letter-spacing:4px}
+.is-mobile[data-phase=welcome] :is(#phoneSettings,#phase) {display:none}
+.is-mobile #welcome {display:flex;flex:1;min-height:0;overflow:auto}
+.is-mobile #welcome[hidden] {display:none!important}
+.is-mobile #welcome .welcome {width:100%;max-width:480px;position:relative;margin:auto;padding:20px 18px 76px;border-width:4px;background:#14191df2}
+.is-mobile .welcome-grid {grid-template-columns:1fr;gap:22px}
+.is-mobile .intro-copy {position:static}
+.is-mobile #welcome .welcome h1 {font-size:clamp(22px,6vw,28px);margin:6px 0 12px;line-height:1.34;max-width:74%}
+.is-mobile #welcome .portrait {width:24%;max-width:104px;position:absolute;top:15px;right:12px}
+.is-mobile #welcome .intro {line-height:1.55;font-size:13px;color:#e0d3ba;margin:0}
+.is-mobile #welcome .osogil-more-games {position:absolute;bottom:14px;left:18px;right:18px;margin:0 auto;width:auto;min-height:48px}
+.is-mobile #welcome .create-room {display:none}
+.is-mobile #welcome .room-entry {gap:12px;margin-top:12px}
+.is-mobile #welcome .join-room {padding:12px;gap:7px}
+.is-mobile #welcome .join-room button {padding-inline:12px}
+.is-mobile #welcome .has-invite .join-room {margin-top:0}
+.is-mobile #welcome .entry-hint {font-size:12px}
+.is-mobile .duration-options span {min-height:48px}
+.is-mobile .duration-field legend {font-size:15px}
+.is-mobile .duration-fields {margin:8px 0 16px;gap:12px}
+
+/* The live and demo stages share a single turn strip. */
+.is-mobile main {display:flex;flex-direction:column;gap:7px;flex:1 1 auto;min-height:0;height:auto;margin:0}
+.is-mobile aside {background:#13171bf5;overflow:visible;padding:6px;border:1px solid var(--line);flex:none;box-shadow:none}
+.is-mobile aside > :not(#playerStrip), .is-mobile #bottom, .is-mobile .desktop-targets {display:none}
+.is-mobile #playerStrip {display:grid;grid-template-columns:repeat(var(--columns),minmax(0,1fr));gap:4px}
+.is-mobile #playerStrip button {
+  display:flex;align-items:center;justify-content:center;flex-direction:column;position:relative;
+  padding:1px 2px 2px;border:1px solid #65533c;box-shadow:none;gap:1px;
+  font-size:12px;font-weight:550;background:#252427;
+}
+.is-mobile #playerStrip .portrait {width:36px}
+.is-mobile #playerStrip span {display:block;overflow:hidden;text-overflow:ellipsis;max-width:100%;white-space:nowrap}
+.is-mobile #playerStrip b {position:absolute;right:-1px;top:-1px;font-size:10px;background:#262629;padding:1px 4px;color:var(--teal)}
+.is-mobile #playerStrip .mine {outline:2px solid #80efa3;outline-offset:0}
+.is-mobile #playerStrip .mine b {color:#9ef8b8}
+.is-mobile #playerStrip .turn {border-color:#ff6f72;box-shadow:inset 0 0 0 1px #ff6f72}
+.is-mobile #playerStrip .next b {background:#12434a;font-weight:900;font-size:13px}
+.is-mobile #playerStrip .offline {opacity:.48}
+.is-mobile #playerStrip .picked {border-color:#ffda83;background:#654924;box-shadow:inset 0 0 0 1px #ecc272}
+.is-mobile #playerStrip .picked b {background:#ffda83;color:#3d2512}
+.is-mobile #playerStrip.two-rows button {flex-direction:row;justify-content:start;gap:3px;padding:2px 4px}
+.is-mobile #playerStrip.two-rows .portrait {width:32px}
+.is-mobile #playerStrip.two-rows span {font-size:12px}
+.is-mobile #playerStrip:not(.two-rows) button:only-child {flex-direction:row;gap:8px}
+.is-mobile .frame {container:board / size;display:flex;flex:1 1 0;border:double 4px var(--line);min-height:0;background:#14171b}
+body.is-mobile #stage {
+  background:linear-gradient(180deg,#150f0d42 0%,#10182092 38%,#131a20f5 79%),var(--art) center/cover;
+  display:flex;flex:1 1 0;min-height:0;flex-direction:column;align-items:stretch;gap:var(--space);
+  padding:var(--gutter);overflow:auto;overscroll-behavior:contain;scroll-padding-block:10px;
+}
+body.is-mobile #stage .hero {display:flex;flex:none;flex-direction:column;align-self:center;align-items:center;width:100%;max-width:100%;gap:0;margin:auto auto 0}
+body.is-mobile #stage .hero .portrait {width:clamp(92px,calc(var(--phone-h) * .175),160px);max-width:100%;margin:auto}
+body.is-mobile #stage .hero-label {
+  flex:none;max-width:100%;padding:5px 16px;background:linear-gradient(#272222,#181719);
+  border:1px solid #c39d5f;font-weight:700;font-size:14px;line-height:1.3;color:#ffe2a3;
+  text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap
+}
+.is-mobile .panel,.is-mobile .results {
+  flex:none;margin:0 auto auto;width:100%;padding:14px;
+  border:1px solid #846641;background:#141a20f5;box-shadow:0 3px 16px #0c06053d;
+}
+.is-mobile .panel:has(#turnForm) .eyebrow {color:var(--teal);font-weight:700;letter-spacing:.75px;font-size:14px}
+.is-mobile .turn-modes {margin-top:6px}
+.is-mobile .turn-modes button:not(.selected) {background:#252324}
+.is-mobile .panel > .muted:has(+ #turnForm) {margin:6px 0 10px;font-size:12px}
+.is-mobile #targetName {width:100%;min-height:48px;color:#f4d595;background:#34291c;box-shadow:none;border:1px solid #a88652;text-align:left;font-size:14px;margin-bottom:8px}
+.is-mobile #targetName.picked {background:#193434;color:var(--teal);border-color:#5b9e96}
+.is-mobile .timer-row {gap:6px;min-height:32px;margin:4px 0 7px;font-size:15px}
+.is-mobile .timer {min-width:86px;font-size:18px;padding-block:5px}
+.is-mobile #upNext {font-size:13px;line-height:1.3;margin-bottom:6px}
+.is-mobile .timer-row #upNext {margin:0}
+.is-mobile .paper {padding:12px;margin:8px 0;line-height:1.48;border-width:4px}
+.is-mobile .question-card,.is-mobile .answer-card {font-size:20px;word-break:normal}
+.is-mobile .word-hint {font-size:13px;color:#cbbeaa;margin-bottom:8px}
+.is-mobile .word-hint b {font-size:16px;margin-left:3px;color:#ffda91}
+.is-mobile .choices {gap:7px}
+.is-mobile .choices button {background:#242327;color:#f8e3be;padding-inline:6px}
+.is-mobile .choices button.selected {background:#1e5155}
+.is-mobile .setup-progress {border-top:1px solid #8e7147;margin-top:12px;padding-top:9px}
+.is-mobile .setup-progress small {font-size:12px}
+.is-mobile .setup-progress .progress {margin:0 0 2px;font-weight:700;font-size:14px;color:var(--teal)}
+.is-mobile progress {appearance:none;border:none;width:100%;height:6px;display:block;margin:6px 0 3px;background:#453d32;accent-color:var(--teal)}
+.is-mobile progress::-webkit-progress-bar {background:#453d32}
+.is-mobile progress::-webkit-progress-value {background:var(--teal)}
+.is-mobile progress::-moz-progress-bar {background:var(--teal)}
+.is-mobile .rank {font-size:36px;margin:0}
+.is-mobile .results {margin:auto}
+.is-mobile table {margin-top:8px;table-layout:fixed}
+.is-mobile td,.is-mobile th {padding:7px 4px;font-size:13px;overflow-wrap:anywhere}
+.is-mobile :is(th,td):first-child {width:16%}
+.is-mobile :is(th,td):last-child {width:22%}
+.is-mobile #stage .bubble {top:8px!important;left:3%;max-width:49%;padding:7px;max-height:68px;overflow:hidden;z-index:2;opacity:1;background:#222a30ef;animation:club-chat 5s forwards}
+.is-mobile #stage .bubble:not(:last-child) {display:none}
+@keyframes club-chat {0%{opacity:0;transform:translateY(6px)}10%,82%{opacity:1;transform:none}100%{opacity:0}}
+
+/* Lobby and tray */
+.is-mobile[data-phase=lobby] .panel>:is(.eyebrow,h1), .is-mobile[data-phase=lobby] .panel > p.muted:last-child {display:none}
+.is-mobile .lobby-counts,.is-mobile .caption {display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0}
+.is-mobile .lobby-counts {margin-top:8px;font-size:14px}
+.is-mobile .lobby-counts strong {color:var(--teal)}
+.is-mobile #roomProgress {margin:0}
+.is-mobile .roomcode {letter-spacing:2px;font-size:20px}
+.is-mobile .room-rules {font-size:13px;margin:6px 0 10px;line-height:1.5;padding:6px 0}
+.is-mobile #chooseAvatar {width:100%;background:#302821;box-shadow:none;color:var(--gold);margin:0 0 10px}
+.is-mobile #chooseAvatar:disabled {display:none}
+.is-mobile #saveProfile {background:#292b30}
+.is-mobile footer {margin:0;display:block;flex:none;border:1px solid var(--line);padding:2px;background:#13191ffb}
+.is-mobile footer > :not(#phoneDock) {display:none}
+.is-mobile #phoneDock {display:grid;grid-template-columns:repeat(3,1fr);width:100%}
+.is-mobile #phoneDock button {display:flex;align-items:center;justify-content:center;gap:6px;padding:0 3px;font-size:14px;position:relative}
+.is-mobile #phoneDock button+button {border-left:1px solid #554433}
+.is-mobile #phoneDock svg {color:var(--gold)}
+.is-mobile #unread {position:absolute;top:1px;right:4px;color:white;font-size:11px;font-weight:700;border-radius:12px;background:#ab363b;min-width:17px;padding:2px 4px}
+.is-mobile dialog {width:min(94vw,460px);background:#171d22;color:var(--cream);border:double 4px var(--line)}
+.is-mobile dialog::backdrop {background:#050608ae}
+body.is-mobile #clubSheet {
+  position:fixed;top:calc(var(--phone-top) + var(--phone-h));bottom:auto;left:0;right:0;transform:translateY(-100%);
+  width:var(--phone-w);max-width:min(100vw,640px);max-height:calc(var(--phone-h) - max(10px,env(safe-area-inset-top)));
+  margin:0 auto;overflow:hidden;padding:8px 16px calc(var(--safe-bottom) + 8px);
+  border:1px solid #af8a53;border-radius:16px 16px 0 0;
+}
+.is-mobile #clubSheet[open] {display:flex;flex-direction:column;gap:8px}
+.is-mobile #clubSheet[data-kind=chat] {height:min(68vh,520px)}
+.is-mobile .sheet-head {display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none;border-bottom:1px solid #5d513e}
+.is-mobile .sheet-head h2 {margin:0;color:#f2d49e}
+.is-mobile #sheetContent {overflow:auto;min-height:0;overscroll-behavior:contain;padding:3px 2px;flex:1 1 auto}
+.is-mobile #sheetEnd {flex:none}
+.is-mobile #sheetEnd:empty {display:none}
+.is-mobile #sheetEnd #chat {display:flex;gap:6px}
+.is-mobile #sheetEnd #chat button {flex:none}
+.is-mobile #sheetContent .characters {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.is-mobile #sheetContent .characters button {padding:2px}
+.is-mobile #sheetContent .characters .portrait {width:100%;max-width:76px;margin:auto}
+.is-mobile #sheetContent .characters small {font-size:11px}
+.is-mobile #sheetContent .create-room {padding:2px}
+.is-mobile .member-row {display:flex;align-items:center;gap:12px;padding:9px 4px;border-bottom:1px solid #4d483c}
+.is-mobile .member-row.highlight {background:#1b4446}
+.is-mobile .member-row .portrait {width:46px}
+.is-mobile .member-row>div:nth-child(2) {flex:1}
+.is-mobile .member-row>button {flex:none}
+.is-mobile .member-row small,.is-mobile .entry small,.is-mobile .chat-entry small {display:block;color:#bcb4a4;font-size:12px}
+.is-mobile .member-row span {color:#ffdca2}
+.is-mobile .entry {padding:12px 0;border-bottom:1px solid #5f4c32;font-size:15px}
+.is-mobile .entry strong {display:block;margin:5px 0;color:var(--gold)}
+.is-mobile #onlyMine {border:1px solid #806c47;background:#242326;color:var(--cream);font-size:14px}
+.is-mobile #onlyMine[aria-pressed=true] {background:#1f4849;color:var(--teal)}
+.is-mobile #clubSheet[data-kind=settings] button:not(#sheetClose) {display:block;width:100%;margin:8px 0}
+.is-mobile .chat-entry {margin:6px 0 10px}
+.is-mobile .chat-entry span {display:inline-block;max-width:90%;margin-top:4px;padding:7px 10px;background:#343333;border-radius:2px 10px 10px}
+.is-mobile .chat-entry.sent {text-align:right}
+.is-mobile .chat-entry.sent span {text-align:left;background:#205154;border-radius:10px 2px 10px 10px}
+@media (prefers-reduced-motion:no-preference) {
+  .is-mobile #clubSheet[open] {animation:rise .19s ease-out}
+  @keyframes rise {from{transform:translateY(-72%);opacity:.3}to{transform:translateY(-100%);opacity:1}}
+}
+@media (prefers-reduced-motion:reduce) {
+  .is-mobile #stage .bubble {animation:none}
+}
+
+/* Leave the primary controls in reach even with eight players or a short display. */
+.is-mobile .lobby-buttons {
+  display:flex;position:sticky;bottom:calc(-1 * var(--gutter));padding:var(--space) 0;
+  gap:7px;background:var(--night);z-index:1;margin-bottom:calc(-1 * var(--space))
+}
+.is-mobile .lobby-buttons .actions {display:contents}
+.is-mobile .lobby-buttons:has(p) {flex-wrap:wrap}
+.is-mobile .lobby-buttons .muted {width:100%;margin:0;text-align:center;font-size:12px}
+.is-mobile .lobby-buttons button {font-size:15px;padding-inline:3px}
+.is-mobile .lobby-buttons #saveProfile {font-size:13px;flex:.95}
+.is-mobile[data-phase=lobby] .panel {padding:11px}
+.is-mobile[data-phase=lobby] #stage .hero .portrait {width:min(135px,calc(var(--phone-h) * .15))}
+.is-mobile[data-phase=lobby] #stage .hero-label {display:none}
+.is-mobile[data-phase=vote] .choices {max-height:calc(var(--phone-h) * .32);overflow:auto;padding:2px}
+.is-mobile[data-phase=vote] .choices button {font-size:15px}
+.is-mobile[data-phase=vote] #stage .hero {flex-direction:row;justify-content:center;gap:8px}
+.is-mobile[data-phase=vote] #stage .hero-label {max-width:70%}
+.is-mobile[data-phase=vote] #stage .hero .portrait {width:48px;margin:0}
+.is-mobile[data-phase=vote] .panel:has(#vote) {padding:10px}
+.is-mobile[data-phase=vote] .panel:has(#vote) .setup-progress {margin-top:8px;padding-top:6px}
+.is-mobile[data-phase=vote] .panel:has(#vote) .setup-progress small {font-size:12px}
+.is-mobile[data-phase=vote] .panel:has(#vote) h1 {font-size:19px;margin:0 0 8px}
+.is-mobile .panel:has(#vote) > .muted {font-size:12px}
+body.is-mobile #stage:has(#turnForm) .hero .portrait {width:min(120px,calc(var(--phone-h) * .14))}
+.is-mobile .panel:has(#answer) .question-card {max-height:calc(var(--phone-h) * .21);overflow:auto}
+.is-mobile .panel:has(#answer) .word-hint {max-height:3.3em;overflow:auto}
+.is-mobile.narrow-phone {--gutter:6px}
+.is-mobile.narrow-phone .brand {font-size:15px;letter-spacing:1px}
+.is-mobile.narrow-phone #phase {font-size:11px}
+.is-mobile.narrow-phone #phoneDock button {font-size:12px;gap:3px}
+.is-mobile.narrow-phone #welcome .welcome {padding-inline:12px}
+.is-mobile.narrow-phone #welcome .welcome h1 {font-size:21px}
+.is-mobile.narrow-phone .roomcode {font-size:16px}
+.is-mobile.narrow-phone #copyInvite {font-size:14px;padding-inline:6px}
+.is-mobile.narrow-phone #playerStrip.two-rows button {padding:2px;gap:1px}
+.is-mobile.narrow-phone #playerStrip.two-rows .portrait {width:26px}
+.is-mobile.narrow-phone #playerStrip.two-rows span {font-size:11px}
+.is-mobile.narrow-phone .lobby-buttons button {font-size:13px}
+.is-mobile.narrow-phone #targetName {font-size:13px;padding-inline:6px}
+.is-mobile.short-phone,.is-mobile.crowded {--gutter:8px;--space:7px;gap:5px}
+.is-mobile.short-phone main {gap:5px}
+.is-mobile.short-phone .panel,.is-mobile.crowded .panel {padding:10px}
+body.is-mobile.short-phone #stage .hero, body.is-mobile.crowded #stage .hero {
+  flex-direction:row;justify-content:center;gap:10px;
+}
+body.is-mobile.short-phone #stage .hero .portrait,body.is-mobile.crowded #stage .hero .portrait {width:58px;margin:0}
+body.is-mobile.short-phone #stage .hero-label,body.is-mobile.crowded #stage .hero-label {max-width:70%;font-size:13px}
+.is-mobile.short-phone .panel h1,.is-mobile.crowded .panel h1 {font-size:19px;margin:4px 0 9px}
+.is-mobile.short-phone .panel:has(#turnForm) h1,.is-mobile.crowded .panel:has(#turnForm) h1 {display:none}
+.is-mobile.short-phone #welcome .welcome {padding:12px 12px 62px}
+.is-mobile.short-phone #welcome .osogil-more-games {bottom:8px}
+.is-mobile.short-phone #welcome .intro {font-size:12px}
+.is-mobile.short-phone .welcome-grid {gap:10px}
+.is-mobile.short-phone #welcome .room-entry {gap:8px;margin-top:7px}
+.is-mobile.short-phone #welcome .join-room {padding:8px;gap:5px}
+.is-mobile.short-phone .setup-progress {margin-top:8px;padding-top:6px}
+.is-mobile.short-phone #stage:has(#vote) .hero,.is-mobile.crowded #stage:has(#vote) .hero {display:none}
+.is-mobile.tiny-phone header {height:48px}
+.is-mobile.tiny-phone #welcome .entry-hint,.is-mobile.tiny-phone #welcome .intro-copy .eyebrow {display:none}
+.is-mobile.tiny-phone #welcome .welcome h1 {margin-top:0;font-size:21px}
+.is-mobile.tiny-phone #welcome .intro {font-size:11px}
+.is-mobile.tiny-phone #stage:has(input,.choices) .hero,.is-mobile.tiny-phone #stage:has(.panel input) .muted,
+.is-mobile.tiny-phone #stage:has(#vote) .muted,.is-mobile.tiny-phone #stage:has(#answer) #upNext {display:none}
+.is-mobile.tiny-phone .room-rules {margin:4px 0;padding:4px 0;font-size:12px}
+.is-mobile.tiny-phone #chooseAvatar {margin:0 0 4px}
+.is-mobile.tiny-phone .lobby-counts {margin-top:4px}
+.is-mobile.tiny-phone .panel:has(#vote) .choices {max-height:calc(var(--phone-h) - 450px)}
+.is-mobile.tiny-phone .panel:has(#vote) .setup-progress small {display:none}
+.is-mobile.tiny-phone .panel:has(#vote) h1 {font-size:17px;margin-top:0}
+.is-mobile.tiny-phone[data-phase=lobby] #stage {position:relative}
+.is-mobile.tiny-phone[data-phase=lobby] #stage .hero {display:flex;position:absolute;top:calc(var(--gutter) + 12px);left:calc(var(--gutter) + 12px);width:44px;z-index:2}
+.is-mobile.tiny-phone[data-phase=lobby] #stage .hero .portrait {width:44px}
+.is-mobile.tiny-phone[data-phase=lobby] .panel {margin:0 auto auto}
+.is-mobile.tiny-phone[data-phase=lobby] .caption {margin-left:48px}
+.is-mobile.tiny-phone[data-phase=lobby] #copyInvite {font-size:13px;padding:4px}
+.is-mobile.tiny-phone[data-phase=lobby] .roomcode {font-size:15px;letter-spacing:1px}
+
+/* Constrain the choice list, keeping confirmation and progress outside the scroller. */
+@container board (max-height:560px) {
+  body.is-mobile #stage:has(#vote) .hero {display:none}
+  .is-mobile #stage:has(#vote) .choices {max-height:clamp(60px,calc(100cqh - 308px),235px)}
+  body.is-mobile #stage:has(#turnForm,#answer,#chooseAvatar) .hero {flex-direction:row;gap:8px;justify-content:center}
+  body.is-mobile #stage:has(#turnForm,#answer,#chooseAvatar) .hero .portrait {width:54px;margin:0}
+  .is-mobile #stage:has(#turnForm) h1 {display:none}
+}
+@container board (max-height:465px) {
+  .is-mobile #stage:has(#vote) .choices {max-height:clamp(60px,calc(100cqh - 258px),218px)}
+  .is-mobile #stage:has(#vote) .muted {display:none}
+  body.is-mobile #stage:has(#turnForm,#answer,#word,#proposal,#question,#guessInput) .hero {display:none}
+  body.is-mobile #stage:has(#chooseAvatar) .hero {position:absolute;top:calc(var(--gutter) + 12px);left:calc(var(--gutter) + 12px);width:44px;z-index:2}
+  body.is-mobile #stage:has(#chooseAvatar) .hero .portrait {width:44px}
+  body.is-mobile #stage:has(#chooseAvatar) .caption {margin-left:48px}
+  body.is-mobile #stage:has(#chooseAvatar) .panel {margin-top:0}
+}
+@container board (max-height:396px) {
+  body.is-mobile #stage:has(#vote) .choices {max-height:clamp(54px,calc(100cqh - 232px),160px)}
+  body.is-mobile #stage:has(#vote) .setup-progress small {display:none}
+  body.is-mobile #stage:has(input) .muted {display:none}
+  body.is-mobile #stage .panel {padding:8px}
+  body.is-mobile #stage .room-rules {padding:4px 0;margin:4px 0;line-height:1.35}
+  body.is-mobile #stage #chooseAvatar {margin-bottom:3px}
+  body.is-mobile #stage .caption {padding-left:4px}
+  body.is-mobile #stage:has(#chooseAvatar) .hero {left:calc(var(--gutter) + 8px)}
+  body.is-mobile #stage:has(#nick) .hero {display:none}
+}
+
+/* A focused text field uses the actual viewport above the software keyboard. */
+body.is-mobile.writing,body.is-mobile.low-phone {--gutter:5px;--space:5px;gap:3px;padding-block:3px}
+body.is-mobile.writing :is(header,footer,#nav,.notice),body.is-mobile.low-phone:not([data-phase=welcome]) :is(header,footer,#nav,.notice) {display:none}
+body.is-mobile.writing:not(.choosing) aside,body.is-mobile.low-phone aside,body.is-mobile.writing:has(#playerStrip.two-rows) aside {display:none}
+body.is-mobile.writing #stage .hero,body.is-mobile.low-phone #stage .hero,
+body.is-mobile.writing #stage :is(.muted,#upNext,.turn-modes,.bubble,.setup-progress),
+body.is-mobile.writing #stage:has(#turnForm) :is(h1,.eyebrow),
+body.is-mobile.low-phone #stage:has(input) :is(.muted,#upNext,.turn-modes,.bubble,.setup-progress),
+body.is-mobile.low-phone #stage:has(#turnForm) :is(h1,.eyebrow) {display:none}
+body.is-mobile:is(.writing,.low-phone) #stage .panel {padding:7px;margin:auto auto 0}
+body.is-mobile:is(.writing,.low-phone) #targetName {margin-bottom:2px}
+body.is-mobile:is(.writing,.low-phone) .timer-row {margin:2px 0 4px;min-height:30px}
+body.is-mobile:is(.writing,.low-phone) .panel:has(#answer) .question-card {
+  margin:3px 0 5px;padding:5px;line-height:1.3;font-size:17px;
+  max-height:clamp(38px,calc(var(--phone-h) - 259px),180px)
+}
+body.is-mobile:is(.writing,.low-phone) .word-hint {margin-bottom:3px;font-size:12px;max-height:2em}
+body.is-mobile:is(.writing,.low-phone) .word-hint b {font-size:14px}
+body.is-mobile.writing[data-phase=lobby] #stage .panel > :is(.room-rules,.lobby-counts,.caption,#chooseAvatar) {display:none}
+body.is-mobile.low-phone #stage .panel:has(#vote) .choices {max-height:32vh;min-height:54px}
+body.is-mobile.low-phone:has(#vote) #stage .setup-progress {display:block}
+body.is-mobile.low-phone #welcome .intro-copy,body.is-mobile.low-phone #welcome .entry-hint {display:none}
+body.is-mobile.low-phone #welcome .welcome {padding:9px}
+body.is-mobile.low-phone #welcome label[for=nickname] {margin-bottom:3px}
+body.is-mobile.low-phone #welcome:has(#nickname:focus) .join-room {display:none}
+body.is-mobile.low-phone #welcome:has(#roomCode:focus) :is(#nickname,label[for=nickname],#timeSetup) {display:none}
+body.is-mobile.low-phone[data-phase=welcome] header {display:none}
+
+/* The stage selector is only present in the single-player design preview. */
+.is-mobile #nav {display:flex;flex:none;margin:0;gap:5px;overflow-x:auto;scrollbar-width:none}
+.is-mobile #nav button {padding:5px 12px;font-size:13px;min-height:48px}
+.is-mobile .notice {display:none}
+.is-mobile:not(.online) #phase {color:var(--teal)}
+.is-mobile:not(.online) .panel > .eyebrow:first-child {display:none}
+.is-mobile:not(.online) .panel > .eyebrow:nth-child(2) {display:none}
+.is-mobile:not(.online) .panel:has(#question) .choices {display:none}
+.is-mobile:not(.online) #stage:has(#nick) .hero {flex-direction:row;gap:8px;justify-content:center}
+.is-mobile:not(.online) #stage:has(#nick) .hero .portrait {width:58px;margin:0}
+.is-mobile:not(.online) #stage:has(#nick) .hero-label {max-width:65%}
+.is-mobile:not(.online) .panel:has(#nick) label[for=nick] {display:none}
+.is-mobile:not(.online) .panel:has(#nick) h1 {display:none}
+.is-mobile:not(.online) .panel:has(#answer) h1 {max-height:15vh;overflow:auto}
+.is-mobile:not(.online).short-phone .panel:has(#nick) .muted {display:none}
+.is-mobile:not(.online).short-phone .duration-fields {margin:5px 0;gap:4px}
+.is-mobile:not(.online).tiny-phone #stage:has(#nick) .hero {display:none}
+.is-mobile:not(.online).tiny-phone .panel:has(#nick) {margin:auto}
+.is-mobile:not(.online).tiny-phone .duration-field legend {font-size:13px;margin-bottom:2px}
+.is-mobile:not(.online).tiny-phone #stage:has(#vote) .choices {max-height:88px}
+body.is-mobile:not(.online).writing #stage .hero,body.is-mobile:not(.online).writing .panel:has(#question) h1 {display:none}
