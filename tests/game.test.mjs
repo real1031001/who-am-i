@@ -1,6 +1,29 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Game} from '../game.mjs';
+import {Game,AVATAR_COUNT} from '../game.mjs';
+
+test('nine avatars are shared, bounded and locked when ready',()=>{
+ const g=new Game();
+ assert.equal(AVATAR_COUNT,9);
+ const me=g.add('탐정',15);
+ assert.equal(g.p(me).avatar,0);
+ const other=g.add('교수',8);
+ for(let i=0;i<AVATAR_COUNT;i++){
+  g.action(me,'profile',{name:'탐정',avatar:i});
+  assert.equal(g.view(other).players.find(p=>p.id===me).avatar,i);
+ }
+ assert.equal(g.p(me).avatar,g.p(other).avatar);
+ for(const avatar of [-1,9,15,1.5,'3',null]){
+  g.action(me,'profile',{name:'탐정',avatar});
+  assert.equal(g.p(me).avatar,8);
+  assert.equal(g.p(g.add('친구'+avatar,avatar)).avatar,0);
+ }
+ assert.throws(()=>g.add('아홉째',1),/가득/);
+ g.action(me,'ready',{ready:true});
+ assert.throws(()=>g.action(me,'profile',{name:'탐정',avatar:0}),/준비/);
+ assert.equal(g.p(me).avatar,8);
+});
+
 function setup(n=3,settings={}){let time=1000;const g=new Game({...settings,now:()=>time,pick:n=>n-1});let ids=Array.from({length:n},(_,i)=>g.add('P'+i,i));const act=(id,t,d={})=>g.action(id,t,{seq:g.seq,...d});const advance=ms=>{time+=ms;g.tick()};ids.forEach(id=>act(id,'ready',{ready:true}));act(ids[0],'start');return {g,ids,act,advance}}
 function start(n=3,settings={}){const x=setup(n,settings);while(x.g.phase==='propose'){let subject=x.g.subject;for(const id of x.ids.filter(id=>id!==subject))x.act(id,'propose',{text:'정답'+subject});}assert.equal(x.g.phase,'countdown');x.advance(10000);return x}
 test('minimum players, duplicate names and host/ready constraints',()=>{let g=new Game();let a=g.add('a'),b=g.add('b');assert.throws(()=>g.add('a'));g.action(a,'ready',{ready:true});g.action(b,'ready',{ready:true});assert.throws(()=>g.action(a,'start'));let c=g.add('c');assert.throws(()=>g.action(b,'start'));assert.throws(()=>g.action(a,'start'));g.action(c,'ready',{ready:true});g.action(a,'start');assert.equal(g.phase,'propose')});

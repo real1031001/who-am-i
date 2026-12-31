@@ -8,6 +8,8 @@ import {join} from 'node:path';
 import {spawn} from 'node:child_process';
 import {once} from 'node:events';
 import {createApp} from '../server.mjs';
+import {AVATAR_COUNT} from '../game.mjs';
+import {createContext,runInContext} from 'node:vm';
 
 // A private, loopback-only fixture. Production pages still forbid embedding.
 const chrome = process.env.CHROME_BIN || ['/usr/bin/google-chrome','/usr/lib/chromium/chromium'].find(existsSync);
@@ -29,12 +31,37 @@ test('mobile assets load as WebP, retain the original desktop sheets and save ov
   }
 });
 
+test('the roster maps to nine unique cells, and ignores stale human avatars',()=>{
+  const storage=new Map([['wai-avatar','15']]);
+  const ui=createContext({localStorage:{getItem:k=>storage.get(k)??null}});
+  runInContext(asset('characters.js').toString(),ui);
+  assert.equal(runInContext('characters.length',ui),AVATAR_COUNT);
+  assert.equal(runInContext('savedAvatar()',ui),0);
+  const key=runInContext('avatarKey',ui);
+  for (const bad of ['-1','15','9','1.4','invalid']) {
+    storage.set(key,bad);
+    assert.equal(runInContext('savedAvatar()',ui),0);
+  }
+  storage.set(key,'8');
+  assert.equal(runInContext('savedAvatar()',ui),8);
+  assert.match(ui.portrait(0),/셜록 독스/);
+  assert.match(ui.portrait(8),/모리어티 바스커빌/);
+  assert.equal(ui.portrait(15),ui.portrait(0));
+  const grid=ui.characterGrid(8,false);
+  assert.equal((grid.match(/aria-pressed="true"/g)||[]).length,1);
+  assert.equal((ui.characterGrid(8,true).match(/disabled/g)||[]).length,9);
+  for(let i=0;i<9;i++){
+    assert.ok(ui.portrait(i).includes('background-position:'+i%3*50+'% '+Math.floor(i/3)*50+'%'));
+    assert.ok(grid.includes('data-avatar="'+i+'"'));
+  }
+});
+
 test('both entry points load the shared phone UI before the game', ()=>{
   for(const name of ['index.html','online.html']){
     const page=asset(name).toString();
     assert.match(page,/viewport-fit=cover/);
     assert.match(page,/id="phoneStyle".*max-width: 720px/);
-    assert.match(page,/<script src="mobile.js".*<script src="timer.js"/);
+    assert.match(page,/<script src="characters.js".*<script src="mobile.js".*<script src="timer.js"/);
   }
   assert.doesNotThrow(()=>new Function(asset('mobile.js').toString()));
 });
@@ -44,7 +71,7 @@ test('Chrome checks 8 seats, room options, untimed progress, keyboard, history, 
   assert.ok(chrome,'Expected Chrome on the Actions runner');
   const dir=mkdtempSync(join(tmpdir(),'who-mobile-'));
   const report=Promise.withResolvers();
-  const files=['online.html','index.html','app.js','timer.js','online.js','mobile.js','mobile.css','online.css','style.css',
+  const files=['online.html','index.html','characters.js','app.js','timer.js','online.js','mobile.js','mobile.css','online.css','style.css',
     'assets/characters-mobile.webp','assets/club-mobile.webp','assets/club.png','assets/characters.png'];
   const server=createServer(async(req,res)=>{
     if(req.url==='/done' && req.method==='POST'){
@@ -62,7 +89,7 @@ test('Chrome checks 8 seats, room options, untimed progress, keyboard, history, 
       </script>`);
       return;
     }
-    const file=req.url.slice(1);
+    const file=req.url.slice(1).split('?')[0];
     if(!files.includes(file)){res.writeHead(404);res.end();return}
     const type={css:'text/css',js:'text/javascript',html:'text/html;charset=utf-8',png:'image/png',webp:'image/webp'};
     res.setHeader('Content-Type',type[file.split('.').at(-1)]);
@@ -115,6 +142,36 @@ async function exerciseLayout() {
     }
     check(el('html').scrollWidth<=+frame.width+1,'horizontal overflow');
   };
+  const checkGrid=async(phone)=>{
+    const parent=phone?'#sheetContent':'#bottom';
+    const grid=el(parent+' .characters');
+    const cards=[...grid.querySelectorAll('button')];
+    check(cards.length===9,'expected 9 character cards');
+    const boxes=cards.map(card=>card.getBoundingClientRect());
+    for(const axis of ['left','top']){
+      check(new Set(boxes.map(b=>Math.round(b[axis]))).size===3,'not a 3x3 grid on '+axis);
+    }
+    const portraits=cards.map(b=>b.querySelector('.portrait'));
+    check(new Set(portraits.map(p=>p.style.backgroundPosition)).size===9,'duplicate portrait');
+    check(cards[8].textContent.includes('모리어티 바스커빌'),'missing ninth name');
+    check(cards.every(b=>b.scrollWidth<=b.clientWidth+1),'clipped character label');
+    check(cards.filter(b=>b.getAttribute('aria-pressed')==='true').length===1,'selection count');
+    const styles=page().getComputedStyle(portraits[8]);
+    check(styles.backgroundSize==='300% 300%' && styles.backgroundPosition==='100% 100%','sheet alignment');
+    const src=styles.backgroundImage.split('"')[1];
+    check(src?.includes(phone?'characters-mobile.webp':'characters.png'),'wrong portrait sheet');
+    const img=new Image();
+    img.src=src;
+    await img.decode();
+    check(img.naturalHeight===img.naturalWidth && img.naturalWidth%3===0,'bad sheet dimensions');
+    if(phone){
+      fits('[data-character="0"]','[data-character="8"]');
+      const pane=el('#sheetContent');
+      check(pane.scrollHeight<=pane.clientHeight+1 && pane.scrollWidth<=pane.clientWidth+1,'choice sheet scroll');
+    } else {
+      check(boxes[8].bottom<=el('footer').getBoundingClientRect().top,'overlap with chat');
+    }
+  };
   const players=Array.from({length:8},(_,i)=>({
     id:'p'+i,avatar:i,name:'친구'+i,number:i+1,connected:true,ready:i!==0,secret:i===0?null:'제시어'+i
   }));
@@ -146,9 +203,8 @@ async function exerciseLayout() {
     check(el('#playerStrip').children.length===8,'8-player strip missing');
     fits('#playerStrip button:last-child','#ready','#startGame','#chooseAvatar','#phoneDock');
     click('#chooseAvatar');
-    check(el('#clubSheet .characters').children.length===16,'avatar list');
     await Promise.all(el('#clubSheet').getAnimations().map(a=>a.finished));
-    fits('[data-character="0"]','[data-character="15"]');
+    await checkGrid(true);
     click('#sheetClose');
     click('[data-sheet=chat]');
     el('#message').value='초안';
@@ -205,6 +261,13 @@ async function exerciseLayout() {
     click('#sheetClose');
     await load('/index.html',w,h);
     fits('#start','#ready','#nick','#chooseAvatar');
+    click('#chooseAvatar');
+    click('[data-character="8"]');
+    check(!el('#clubSheet').open && el('#playerStrip [data-seat="1"] .portrait').style.backgroundPosition==='100% 100%','preview selection');
+    check(el('#stage .hero .portrait').getAttribute('aria-label').includes('모리어티 바스커빌'),'preview hero');
+    click('#chooseAvatar');
+    check(el('[data-character="8"]').getAttribute('aria-pressed')==='true','selected card lost');
+    click('#sheetClose');
     const nav=el('#nav');
     for(const button of nav.querySelectorAll('button')){
       check(button.scrollWidth<=button.clientWidth+1,'preview tab too small: '+button.textContent);
@@ -224,4 +287,13 @@ async function exerciseLayout() {
   await load('/online.html',1280,900);
   check(!el('body').classList.contains('is-mobile') && !el('#timeSetup').offsetWidth,'desktop mode');
   fits('#create','#join');
+  check(el('#welcome .portrait').style.backgroundPosition==='100% 100%','saved character lost');
+  update({phase:'lobby',turn:null,answerer:null,round:0,deadline:null,chats:[],logs:[]});
+  await checkGrid(false);
+  await load('/index.html',1280,900);
+  await checkGrid(false);
+  click('[data-avatar="4"]');
+  check(el('.hero .portrait').style.backgroundPosition==='50% 50%','desktop avatar selection');
+  click('#ready');
+  check(el('#bottom .characters').querySelectorAll('button:disabled').length===9,'ready avatar lock');
 }

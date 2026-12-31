@@ -1,7 +1,7 @@
 /* Loaded only at phone widths, or for an explicit desktop phone preview. */
 html { background:#0e1013; }
 body, #stage {background-image:url('assets/club-mobile.webp')}
-.portrait {background-image:url('assets/characters-mobile.webp')}
+.portrait {background-image:url('assets/characters-mobile.webp?v=cast9')}
 body.is-mobile {
   --gold:#e2bf80;
   --line:#8a6c42;
@@ -183,10 +183,14 @@ body.is-mobile #clubSheet {
 .is-mobile #sheetEnd:empty {display:none}
 .is-mobile #sheetEnd #chat {display:flex;gap:6px}
 .is-mobile #sheetEnd #chat button {flex:none}
-.is-mobile #sheetContent .characters {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
-.is-mobile #sheetContent .characters button {padding:2px}
-.is-mobile #sheetContent .characters .portrait {width:100%;max-width:76px;margin:auto}
-.is-mobile #sheetContent .characters small {font-size:11px}
+.is-mobile #sheetContent .characters {gap:6px}
+.is-mobile #sheetContent .characters button {
+  flex-direction:column;justify-content:flex-start;gap:4px;padding:5px 2px 7px;text-align:center;
+}
+.is-mobile #sheetContent .characters .portrait {width:min(100%,calc(var(--phone-h)*.137),106px)}
+.is-mobile .character-info strong {font-size:clamp(11px,calc(var(--phone-w)*.032),14px);letter-spacing:-.035em}
+.is-mobile .character-info small {font-size:clamp(10px,calc(var(--phone-w)*.029),12px);margin-top:2px;font-weight:500}
+.is-mobile.narrow-phone #clubSheet[data-kind=avatars] {padding-inline:8px}
 .is-mobile #sheetContent .create-room {padding:2px}
 .is-mobile .member-row {display:flex;align-items:center;gap:12px;padding:9px 4px;border-bottom:1px solid #4d483c}
 .is-mobile .member-row.highlight {background:#1b4446}

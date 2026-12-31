@@ -8,7 +8,7 @@
 4. 압축을 푼 폴더 **내부의 파일과 dist·tests 폴더 전체**를 업로드 영역에 끌어놓습니다. ZIP 자체나 바깥 폴더를 올리지 않습니다.
 5. `Commit changes`로 저장합니다. 기본 브랜치는 `main`입니다.
 6. 저장소 첫 화면에 package.json, server.mjs, game.mjs, render.yaml, dist, tests가 보여야 합니다.
-7. dist/assets 안에 club.png와 characters.png가 있는지 확인합니다.
+7. dist/characters.js와 dist/assets의 club.png, characters.png, club-mobile.webp, characters-mobile.webp를 확인합니다.
 
 ## 2. Render 배포 — 아래 두 방법 중 하나만 사용
 
@@ -54,7 +54,7 @@ Render 대시보드 → New → Web Service → real1031001/who-am-i 연결.
 - game.mjs: 서버 권한으로 판정하는 게임 규칙
 - dist/online.html·online.js·online.css: 실제 멀티플레이 화면
 - dist/index.html·app.js: /preview에서 제공하는 예시 화면
-- dist/style.css·assets/: 공통 디자인·승인된 이미지
+- dist/characters.js와 style.css, assets/ 폴더에서 수인 캐릭터 9종과 3×3 선택창을 관리합니다.
 - tests/: 게임 규칙·HTTP 연동 테스트
 - render.yaml: Render 배포 설정
 
@@ -65,7 +65,7 @@ Render 대시보드 → New → Web Service → real1031001/who-am-i 연결.
 ## 오류가 나면
 
 - package.json을 못 찾음: 바깥 폴더째 업로드했는지 확인합니다.
-- 이미지가 없음: dist/assets 두 PNG가 업로드됐는지 확인합니다.
+- 이미지가 없음: dist/assets에 PNG와 WebP가 각각 두 개씩 업로드됐는지 확인합니다.
 - npm test 실패: Render 로그의 실패 부분을 이 채팅에 전달합니다.
 - 홈페이지가 단순 체험판만 보임: Web Service인지, 시작 명령이 npm start인지 확인합니다.
 

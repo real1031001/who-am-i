@@ -26,6 +26,7 @@ function client(){
    createOscillator(){return {frequency:{},connect(){},start(){sounds.push(this.frequency.value)},stop(){}}}
   }
  });
+ runInContext(source('characters.js'),context);
  runInContext(source('timer.js'),context);
  runInContext(source('online.js'),context);
  return {context,timer,sounds,toggleSound:()=>labels.get('#sound').onclick()};
@@ -137,8 +138,8 @@ test('create shows four options for each clock and only the host sends the two c
  await node('#create').onclick();
  await node('#join').onclick();
  assert.deepEqual(requests,[
-  ['/api/create',{name:'테스트',avatar:1,questionSeconds:90,answerSeconds:120}],
-  ['/api/join',{name:'테스트',avatar:1,code:'ABC123'}]
+  ['/api/create',{name:'테스트',avatar:0,questionSeconds:90,answerSeconds:120}],
+  ['/api/join',{name:'테스트',avatar:0,code:'ABC123'}]
  ]);
 });
 

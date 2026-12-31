@@ -1,9 +1,7 @@
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const types=['신사','젊은 신사','귀부인','교수','메이드','탐정','신문 소년','선원','비행사','화가','집사','간호사','기자','마술사','노동자','사교계 여성'];
 const titles={lobby:'대기방',propose:'제시어 제안',vote:'익명 투표',countdown:'게임 시작 카운트다운',turn:'질문 / 정답 도전',answer:'답변 중',reveal:'답변 공개',judge:'정답 인정 투표',success:'탈출 성공',miss:'오답',results:'최종 결과',waiting:'재접속 대기'};
 let warnedSeq=-1;
-let token=sessionStorage.getItem('wai-session'),state=null,controller=null,streamGeneration=0,lastKey='',lastSeq=-1,choice='',target='',mode='question',avatar=Number(localStorage.getItem('wai-avatar')??1),seenChats=new Set(),sound=false,offset=0,errorTimer;
-const portrait=a=>`<div class="portrait" role="img" aria-label="${types[a]}" style="background-position:${a%4*100/3}% ${Math.floor(a/4)*100/3}%"></div>`;
+let token=sessionStorage.getItem('wai-session'),state=null,controller=null,streamGeneration=0,lastKey='',lastSeq=-1,choice='',target='',mode='question',avatar=savedAvatar(),seenChats=new Set(),sound=false,offset=0,errorTimer;
 const player=id=>state.players.find(p=>p.id===id),me=()=>player(state.me),name=id=>player(id)?.name||'퇴장한 유저';
 const hero=id=>{let p=player(id)||me();return `<div class="hero ${state.phase==='success'?'winner':''}">${portrait(p.avatar)}<div class="hero-label">${p.number?String(p.number).padStart(2,'0')+' · ':''}${esc(p.name)}</div></div>`};
 const dots='<div aria-label="기다리는 중"><i class="waiting-dot"></i><i class="waiting-dot"></i><i class="waiting-dot"></i></div>';
@@ -12,7 +10,7 @@ function error(m){if(globalThis.clubMobile?.showError(m))return;$('#error').text
 function tone(frequency=520){if(!sound)return;try{let a=new AudioContext(),o=a.createOscillator(),g=a.createGain();g.gain.value=.035;o.frequency.value=frequency;o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+.1);o.onended=()=>a.close()}catch{}}
 async function api(path,data){const r=await fetch('/api/'+path,{method:data?'POST':'GET',headers:{...(data?{'Content-Type':'application/json'}:{}),...(token?{Authorization:'Bearer '+token}:{})},body:data?JSON.stringify(data):undefined});let d=await r.json();if(!r.ok)throw Object.assign(new Error(d.error||'서버 연결을 확인하세요.'),{status:r.status});return d}
 async function act(type,data={}){try{let s=await api('action',{type,seq:state.seq,...data});update(s);return true}catch(e){error(e.message);return false}}
-function saveProfile(){localStorage.setItem('wai-name',$('#nickname')?.value.trim()||me()?.name||'');localStorage.setItem('wai-avatar',avatar)}
+function saveProfile(){localStorage.setItem('wai-name',$('#nickname')?.value.trim()||me()?.name||'');localStorage.setItem(avatarKey,avatar)}
 function welcome(){
  globalThis.clubMobile?.reset();
  $('#connection').textContent='';
@@ -131,13 +129,13 @@ if(s.phase==='success')body=`<span class="eyebrow">CONGRATULATIONS</span><div cl
 if(s.phase==='miss')body=`<h1>아직 제시어를 맞히지 못했어요.</h1><div class="paper">${esc(s.message)}</div><p class="muted">다음 플레이어의 차례로 넘어갑니다.</p>`;
 if(s.phase==='waiting')body=wait('플레이어의 재접속을 기다립니다.');
 if(s.phase==='results'){body=`<div class="results"><span class="eyebrow">THE EVENING'S RESULTS</span><h1>오늘의 탈출 기록</h1><table><thead><tr><th>등수</th><th>플레이어</th><th>제시어</th><th>결과</th></tr></thead><tbody>${s.players.slice().sort((a,b)=>(a.rank??99)-(b.rank??99)).map(p=>`<tr><td>${p.rank?p.rank+'위':'—'}</td><td>${p.number??''} ${esc(p.name)}</td><td>${esc(p.secret||'미선정')}</td><td>${esc(p.result||'종료')}</td></tr>`).join('')}</tbody></table>${s.host===s.me?'<div class="actions"><button id="returnLobby">대기방으로</button></div>':'<p class="muted">방장이 대기방으로 돌아가면 다시 준비할 수 있습니다.</p>'}</div>`;$('#stage').innerHTML=body}else $('#stage').innerHTML=hero(focus)+`<div class="panel">${body}</div>`;
-$('#bottom').innerHTML=s.phase==='lobby'?`<div class="characters">${types.map((n,i)=>`<button data-avatar="${i}" aria-label="${n} 선택" class="${own.avatar===i?'selected':''}" ${own.ready?'disabled':''}>${portrait(i)}<small>${n}</small></button>`).join('')}</div>`:s.players.filter(p=>p.id!==focus&&!p.left).map(p=>`<div class="card">${portrait(p.avatar)}<span>${p.number} ${esc(p.name)}</span><div class="mini-status">${p.rank?(p.result==='미탈출'?'미탈출 · ':'탈출 ')+p.rank+'위':!p.connected?'재접속 중':''}</div><div class="secret-card">${esc(p.secret||'???')}</div></div>`).join('');
+$('#bottom').innerHTML=s.phase==='lobby'?characterGrid(own.avatar,own.ready):s.players.filter(p=>p.id!==focus&&!p.left).map(p=>`<div class="card">${portrait(p.avatar)}<span>${p.number} ${esc(p.name)}</span><div class="mini-status">${p.rank?(p.result==='미탈출'?'미탈출 · ':'탈출 ')+p.rank+'위':!p.connected?'재접속 중':''}</div><div class="secret-card">${esc(p.secret||'???')}</div></div>`).join('');
 const on=(id,f)=>{if($(id))$(id).onclick=f};
 on('#copyInvite',async()=>{try{await navigator.clipboard.writeText(location.origin+'/?room='+s.code);$('#copyInvite').textContent='복사 완료'}catch{error('방 코드 '+s.code+'를 친구에게 전달하세요.')}});
 on('#saveProfile',async()=>{if(await act('profile',{name:$('#nickname').value,avatar}))saveProfile()});
 on('#ready',async()=>{if(!own.ready){if(!await act('profile',{name:$('#nickname').value,avatar}))return;saveProfile()}await act('ready',{ready:!own.ready})});
 on('#startGame',()=>act('start'));on('#propose',()=>act('propose',{text:$('#word').value}));
-document.querySelectorAll('[data-avatar]').forEach(b=>b.onclick=async()=>{avatar=+b.dataset.avatar;await act('profile',{name:$('#nickname').value,avatar});saveProfile()});
+document.querySelectorAll('[data-avatar]').forEach(b=>b.onclick=async()=>{if(await act('profile',{name:$('#nickname').value,avatar:+b.dataset.avatar}))saveProfile()});
 document.querySelectorAll('[data-vote]').forEach(b=>b.onclick=()=>{choice=s.candidates[+b.dataset.vote];document.querySelectorAll('[data-vote]').forEach(x=>x.classList.toggle('selected',x===b));$('#vote').disabled=false});on('#vote',()=>act('vote',{text:choice}));
 if(s.phase==='turn'&&isTurn){
  on('#questionMode',()=>switchMode('question'));
