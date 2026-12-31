@@ -126,12 +126,14 @@ async function exerciseLayout() {
     game.serverNow=Date.now();
     page().update(structuredClone(game));
   };
-  for (const [w,h] of [[320,568],[390,844],[430,932]]) {
+  for (const [w,h] of [[320,568],[360,640],[390,844],[430,932]]) {
     await load('/online.html',w,h);
     check(el('body').classList.contains('is-mobile'),'phone layout inactive');
     fits('#nickname','#timeSetup','#roomCode','#join');
     click('#timeSetup');
     check(el('#clubSheet').open,'time sheet closed');
+    await Promise.all(el('#clubSheet').getAnimations().map(a=>a.finished));
+    fits('#sheetTitle','#create');
     click('input[name=questionSeconds][value="90"]');
     click('input[name=answerSeconds][value="60"]');
     click('#sheetClose');
@@ -141,6 +143,8 @@ async function exerciseLayout() {
     fits('#playerStrip button:last-child','#ready','#startGame','#chooseAvatar','#phoneDock');
     click('#chooseAvatar');
     check(el('#clubSheet .characters').children.length===16,'avatar list');
+    await Promise.all(el('#clubSheet').getAnimations().map(a=>a.finished));
+    fits('[data-character="0"]','[data-character="15"]');
     click('#sheetClose');
     click('[data-sheet=chat]');
     el('#message').value='초안';
@@ -153,6 +157,9 @@ async function exerciseLayout() {
     check(!el('#timer'),'unexpected vote timer');
     update({phase:'turn',turn:'p0',subject:null,upNext:'p1',round:2,deadline:Date.now()+90000});
     fits('#targetName','#question','#questionSend','#timer','#phoneDock');
+    click('#targetName');
+    click('[data-pick=p3]');
+    check(el('#targetName').textContent.includes('친구3'),'picker did not select');
     click('[data-seat=p2]');
     check(el('#targetName').textContent.includes('친구2'),'direct seat pick');
     el('#question').value='테스트 입력';

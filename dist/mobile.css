@@ -1,5 +1,7 @@
 /* Loaded only at phone widths, or for an explicit desktop phone preview. */
 html { background:#0e1013; }
+body, #stage {background-image:url('assets/club-mobile.webp')}
+.portrait {background-image:url('assets/characters-mobile.webp')}
 body.is-mobile {
   --gold:#e2bf80;
   --line:#8a6c42;
@@ -20,7 +22,6 @@ body.is-mobile {
 }
 body.phone-demo {box-shadow:0 0 0 1px #9b7d47,0 10px 50px #0008}
 .is-mobile * {min-width:0}
-.is-mobile .portrait {background-image:url('assets/characters-mobile.webp')}
 .is-mobile button {min-height:48px;padding:9px 12px;font-weight:650;line-height:1.25;touch-action:manipulation}
 .is-mobile input {font-size:16px;min-height:48px;padding:10px 12px}
 .is-mobile button:active:not(:disabled) {filter:brightness(1.3)}
@@ -96,7 +97,7 @@ body.phone-demo {box-shadow:0 0 0 1px #9b7d47,0 10px 50px #0008}
 .is-mobile #playerStrip.two-rows .portrait {width:32px}
 .is-mobile #playerStrip.two-rows span {font-size:12px}
 .is-mobile #playerStrip:not(.two-rows) button:only-child {flex-direction:row;gap:8px}
-.is-mobile .frame {display:flex;flex:1 1 0;border:double 4px var(--line);min-height:0;background:#14171b}
+.is-mobile .frame {container:board / size;display:flex;flex:1 1 0;border:double 4px var(--line);min-height:0;background:#14171b}
 body.is-mobile #stage {
   background:linear-gradient(180deg,#150f0d42 0%,#10182092 38%,#131a20f5 79%),var(--art) center/cover;
   display:flex;flex:1 1 0;min-height:0;flex-direction:column;align-items:stretch;gap:var(--space);
@@ -217,6 +218,8 @@ body.is-mobile #clubSheet {
   gap:7px;background:var(--night);z-index:1;margin-bottom:calc(-1 * var(--space))
 }
 .is-mobile .lobby-buttons .actions {display:contents}
+.is-mobile .lobby-buttons:has(p) {flex-wrap:wrap}
+.is-mobile .lobby-buttons .muted {width:100%;margin:0;text-align:center;font-size:12px}
 .is-mobile .lobby-buttons button {font-size:15px;padding-inline:3px}
 .is-mobile .lobby-buttons #saveProfile {font-size:13px;flex:.95}
 .is-mobile[data-phase=lobby] .panel {padding:11px}
@@ -224,7 +227,13 @@ body.is-mobile #clubSheet {
 .is-mobile[data-phase=lobby] #stage .hero-label {display:none}
 .is-mobile[data-phase=vote] .choices {max-height:calc(var(--phone-h) * .32);overflow:auto;padding:2px}
 .is-mobile[data-phase=vote] .choices button {font-size:15px}
-.is-mobile[data-phase=vote] #stage .hero .portrait {width:84px}
+.is-mobile[data-phase=vote] #stage .hero {flex-direction:row;justify-content:center;gap:8px}
+.is-mobile[data-phase=vote] #stage .hero-label {max-width:70%}
+.is-mobile[data-phase=vote] #stage .hero .portrait {width:48px;margin:0}
+.is-mobile[data-phase=vote] .panel:has(#vote) {padding:10px}
+.is-mobile[data-phase=vote] .panel:has(#vote) .setup-progress {margin-top:8px;padding-top:6px}
+.is-mobile[data-phase=vote] .panel:has(#vote) .setup-progress small {font-size:12px}
+.is-mobile[data-phase=vote] .panel:has(#vote) h1 {font-size:19px;margin:0 0 8px}
 .is-mobile .panel:has(#vote) > .muted {font-size:12px}
 body.is-mobile #stage:has(#turnForm) .hero .portrait {width:min(120px,calc(var(--phone-h) * .14))}
 .is-mobile .panel:has(#answer) .question-card {max-height:calc(var(--phone-h) * .21);overflow:auto}
@@ -279,6 +288,35 @@ body.is-mobile.short-phone #stage .hero-label,body.is-mobile.crowded #stage .her
 .is-mobile.tiny-phone[data-phase=lobby] .caption {margin-left:48px}
 .is-mobile.tiny-phone[data-phase=lobby] #copyInvite {font-size:13px;padding:4px}
 .is-mobile.tiny-phone[data-phase=lobby] .roomcode {font-size:15px;letter-spacing:1px}
+
+/* Constrain the choice list, keeping confirmation and progress outside the scroller. */
+@container board (max-height:560px) {
+  body.is-mobile #stage:has(#vote) .hero {display:none}
+  .is-mobile #stage:has(#vote) .choices {max-height:clamp(60px,calc(100cqh - 308px),235px)}
+  body.is-mobile #stage:has(#turnForm,#answer,#chooseAvatar) .hero {flex-direction:row;gap:8px;justify-content:center}
+  body.is-mobile #stage:has(#turnForm,#answer,#chooseAvatar) .hero .portrait {width:54px;margin:0}
+  .is-mobile #stage:has(#turnForm) h1 {display:none}
+}
+@container board (max-height:465px) {
+  .is-mobile #stage:has(#vote) .choices {max-height:clamp(60px,calc(100cqh - 258px),218px)}
+  .is-mobile #stage:has(#vote) .muted {display:none}
+  body.is-mobile #stage:has(#turnForm,#answer,#word,#proposal,#question,#guessInput) .hero {display:none}
+  body.is-mobile #stage:has(#chooseAvatar) .hero {position:absolute;top:calc(var(--gutter) + 12px);left:calc(var(--gutter) + 12px);width:44px;z-index:2}
+  body.is-mobile #stage:has(#chooseAvatar) .hero .portrait {width:44px}
+  body.is-mobile #stage:has(#chooseAvatar) .caption {margin-left:48px}
+  body.is-mobile #stage:has(#chooseAvatar) .panel {margin-top:0}
+}
+@container board (max-height:396px) {
+  body.is-mobile #stage:has(#vote) .choices {max-height:clamp(54px,calc(100cqh - 232px),160px)}
+  body.is-mobile #stage:has(#vote) .setup-progress small {display:none}
+  body.is-mobile #stage:has(input) .muted {display:none}
+  body.is-mobile #stage .panel {padding:8px}
+  body.is-mobile #stage .room-rules {padding:4px 0;margin:4px 0;line-height:1.35}
+  body.is-mobile #stage #chooseAvatar {margin-bottom:3px}
+  body.is-mobile #stage .caption {padding-left:4px}
+  body.is-mobile #stage:has(#chooseAvatar) .hero {left:calc(var(--gutter) + 8px)}
+  body.is-mobile #stage:has(#nick) .hero {display:none}
+}
 
 /* A focused text field uses the actual viewport above the software keyboard. */
 body.is-mobile.writing,body.is-mobile.low-phone {--gutter:5px;--space:5px;gap:3px;padding-block:3px}
