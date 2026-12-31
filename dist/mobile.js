@@ -86,7 +86,8 @@ globalThis.clubMobile = (function installMobileLayout() {
     body.classList.toggle('low-phone',height<395);
     body.classList.toggle('phone-demo',!!fake);
     const count = strip.childElementCount;
-    const wrap = count * 51 > width-24;
+    // Preserve a 48px hit area. Narrow phones use a smaller gap between seats.
+    const wrap = width < 360 ? count*49 > width-22 : count*52 > width-26;
     strip.classList.toggle('two-rows',wrap);
     body.classList.toggle('crowded',height-(wrap?100:58)-(demo?55:0)<703);
     strip.style.setProperty('--columns',Math.max(1,wrap?Math.ceil(count/2):count));
@@ -231,7 +232,7 @@ globalThis.clubMobile = (function installMobileLayout() {
     if (!phone()) return;
     if (demo && changed) {
       const nav = find('#nav'), activeItem = nav.querySelector('.active');
-      if (activeItem) nav.scrollLeft=activeItem.offsetLeft - nav.clientWidth/2 + activeItem.offsetWidth/2;
+      if (activeItem) nav.scrollLeft=activeItem.offsetLeft-nav.offsetLeft-(nav.clientWidth-activeItem.offsetWidth)/2;
     }
     body.dataset.phase=s.phase;
     body.classList.toggle('choosing',canPick());
@@ -257,10 +258,11 @@ globalThis.clubMobile = (function installMobileLayout() {
     body.classList.remove('choosing','writing');
     position();
   }
+  let layoutIsMobile=phone();
   function resize() {
-    const wasMobile=body.classList.contains('is-mobile');
     position();
-    if (wasMobile===phone()) return;
+    if (layoutIsMobile===phone()) return;
+    layoutIsMobile=phone();
     close();
     find('#records')?.close();
     if (phone() && view) sync(view,chosen);

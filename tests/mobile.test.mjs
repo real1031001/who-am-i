@@ -1,7 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
-import {existsSync, mkdtempSync, readFileSync, rmSync} from 'node:fs';
+import {existsSync, mkdtempSync, readFileSync} from 'node:fs';
+import {rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {spawn} from 'node:child_process';
@@ -72,6 +73,8 @@ test('Chrome checks 8 seats, room options, untimed progress, keyboard, history, 
   const proc=spawn(chrome,['--headless','--disable-gpu','--disable-background-networking','--no-first-run',
     '--no-default-browser-check','--user-data-dir='+dir,'http://127.0.0.1:'+server.address().port+'/'],
     {stdio:['ignore','ignore','pipe']});
+  // Chrome helpers inherit stderr and can finish writing the profile after the parent exits.
+  const closed=new Promise(resolve=>proc.once('close',resolve));
   let diagnostics='';
   proc.stderr.on('data',d=>{diagnostics=(diagnostics+d).slice(-1400)});
   proc.on('error',report.reject);
@@ -81,8 +84,9 @@ test('Chrome checks 8 seats, room options, untimed progress, keyboard, history, 
     clearTimeout(timeout);
     server.closeAllConnections();
     server.close();
-    if(proc.exitCode===null && proc.pid){const exit=once(proc,'exit');proc.kill();await exit}
-    rmSync(dir,{recursive:true,force:true,maxRetries:3});
+    if(proc.exitCode===null && proc.pid) proc.kill();
+    await closed;
+    await rm(dir,{recursive:true,force:true,maxRetries:3,retryDelay:200});
   });
   assert.equal(await report.promise,'OK');
 });
@@ -200,7 +204,17 @@ async function exerciseLayout() {
     check(el('#sheetContent').textContent.includes('내 질문')&&!el('#sheetContent').textContent.includes('다른 질문'),'history filter');
     click('#sheetClose');
     await load('/index.html',w,h);
+    fits('#start','#ready','#nick','#chooseAvatar');
+    const nav=el('#nav');
+    for(const button of nav.querySelectorAll('button')){
+      check(button.scrollWidth<=button.clientWidth+1,'preview tab too small: '+button.textContent);
+    }
+    click('[data-page="2"]');
+    fits('#vote','#progress');
     click('[data-page="3"]');
+    const active=el('#nav .active').getBoundingClientRect();
+    const menu=nav.getBoundingClientRect();
+    check(active.left>=menu.left-1 && active.right<=menu.right+1,'active preview tab clipped');
     click('[data-seat="3"]');
     check(!el('#ask').disabled,'preview player selection');
     fits('#ask','#question','#timer');
