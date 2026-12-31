@@ -2,6 +2,8 @@ import {randomUUID,randomInt} from 'node:crypto';
 export class RuleError extends Error {}
 const fail=m=>{throw new RuleError(m)};
 export const clean=(v,n)=>typeof v==='string'?v.trim().slice(0,n):'';
+export const AVATAR_COUNT=9;
+const validAvatar=value=>Number.isInteger(value)&&value>=0&&value<AVATAR_COUNT;
 const durations=[30,60,90,120];
 function duration(value){
  if(!durations.includes(value))fail('질문과 답변 시간은 각각 30초, 60초, 90초, 120초 중에서 선택하세요.');
@@ -17,7 +19,7 @@ export class Game {
  active(){return this.alive().filter(p=>!p.rank)}
  change(){this.rev++;this.touched=this.now()}
  phaseTo(phase,seconds=null){this.phase=phase;this.deadline=seconds===null?null:this.now()+seconds*1000;this.seq++;this.change()}
- add(name,avatar=1){if(this.phase!=='lobby')fail('이미 시작된 방입니다.');if(this.alive().length>=8)fail('방이 가득 찼습니다.');name=clean(name,16);if(!name)fail('닉네임을 입력하세요.');if(this.alive().some(p=>p.name===name))fail('같은 닉네임이 있습니다.');let p={id:randomUUID(),name,avatar:Number.isInteger(avatar)&&avatar>=0&&avatar<16?avatar:1,connected:true,awayAt:null,ready:false,left:false,number:null,rank:null,secret:null,result:null};this.players.push(p);this.host??=p.id;this.change();return p.id}
+ add(name,avatar=0){if(this.phase!=='lobby')fail('이미 시작된 방입니다.');if(this.alive().length>=8)fail('방이 가득 찼습니다.');name=clean(name,16);if(!name)fail('닉네임을 입력하세요.');if(this.alive().some(p=>p.name===name))fail('같은 닉네임이 있습니다.');let p={id:randomUUID(),name,avatar:validAvatar(avatar)?avatar:0,connected:true,awayAt:null,ready:false,left:false,number:null,rank:null,secret:null,result:null};this.players.push(p);this.host??=p.id;this.change();return p.id}
  connect(id){const p=this.p(id);if(!p||p.left)fail('종료된 참가 정보입니다.');p.connected=true;p.awayAt=null;this.change()}
  disconnect(id){const p=this.p(id);if(!p||p.left||!p.connected)return;p.connected=false;p.awayAt=this.now();this.change()}
  leave(id){const p=this.p(id);if(!p||p.left)return;p.left=true;p.connected=false;p.rank=null;p.result='중도 퇴장';if(this.host===id)this.host=this.alive().filter(p=>p.connected).sort((a,b)=>(a.number??99)-(b.number??99))[0]?.id??null;this.change();if(this.phase==='lobby'||this.phase==='results')return;
@@ -37,7 +39,7 @@ export class Game {
  }
  action(id,type,data={}){this.tick();const p=this.p(id);if(!p||p.left)fail('방에 다시 입장해 주세요.');if(type==='chat'){if(['propose','vote'].includes(this.phase))fail('제시어 선정 중에는 채팅할 수 없습니다.');let text=clean(data.text,160);if(text){this.chats.push({id:randomUUID(),player:id,name:p.name,text,at:this.now()});this.chats=this.chats.slice(-60);this.change()}return}
  if(type==='leave'){this.leave(id);return}
- if(type==='profile'){if(this.phase!=='lobby'||p.ready)fail('준비를 취소한 후 변경하세요.');const name=clean(data.name,16);if(!name)fail('닉네임을 입력하세요.');if(this.alive().some(x=>x.id!==id&&x.name===name))fail('같은 닉네임이 있습니다.');p.name=name;if(Number.isInteger(data.avatar)&&data.avatar>=0&&data.avatar<16)p.avatar=data.avatar;this.change();return}
+ if(type==='profile'){if(this.phase!=='lobby'||p.ready)fail('준비를 취소한 후 변경하세요.');const name=clean(data.name,16);if(!name)fail('닉네임을 입력하세요.');if(this.alive().some(x=>x.id!==id&&x.name===name))fail('같은 닉네임이 있습니다.');p.name=name;if(validAvatar(data.avatar))p.avatar=data.avatar;this.change();return}
  if(type==='ready'){if(this.phase!=='lobby')fail('대기방에서만 가능합니다.');p.ready=!!data.ready;this.change();return}
  if(type==='start'){if(id!==this.host||this.phase!=='lobby')fail('방장만 시작할 수 있습니다.');if(this.alive().length<3)fail('3명 이상 필요합니다.');if(this.alive().some(x=>!x.ready||!x.connected))fail('전원 연결 및 준비 완료가 필요합니다.');this.order=this.alive().map(x=>x.id);for(let i=this.order.length-1;i>0;i--){let j=this.pick(i+1);[this.order[i],this.order[j]]=[this.order[j],this.order[i]]}this.order.forEach((id,i)=>{this.p(id).number=i+1});this.subjectIndex=-1;this.nextSubject();return}
  if(type==='return'){if(id!==this.host||this.phase!=='results')fail('방장이 결과 화면에서 돌아갈 수 있습니다.');this.players=this.alive();for(const x of this.players)Object.assign(x,{ready:false,number:null,rank:null,secret:null,result:null});this.rank=0;this.round=0;this.turn=null;this.subject=null;this.logs=[];this.proposals={};this.votes={};this.candidates=[];this.order=[];this.phaseTo('lobby');return}

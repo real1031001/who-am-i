@@ -33,7 +33,6 @@ globalThis.clubMobile = (function installMobileLayout() {
   const eligible = p => canPick() && p.id!==view.me && active(p);
   const sorted = () => view.players.slice().sort((a,b)=>(a.number??99)-(b.number??99));
   const member = id => view.players.find(p=>p.id===id);
-  const portraitOf = p => `<div class="portrait" aria-hidden="true" style="background-position:${p.avatar%4*100/3}% ${Math.floor(p.avatar/4)*100/3}%"></div>`;
   const role = p => {
     if (p.left) return '퇴장';
     if (!p.connected) return '재접속 대기';
@@ -100,7 +99,7 @@ globalThis.clubMobile = (function installMobileLayout() {
       const classes = [self&&'mine',next&&'next',current&&'turn',selected&&'picked',!active(p)&&'offline'].filter(Boolean).join(' ');
       const label = `${p.name}${self?' (나)':''} · ${role(p)}${eligible(p)?' · 답변자 선택':' · 정보'}`;
       return `<button data-seat="${html(p.id)}" class="${classes}" aria-label="${html(label)}" ${eligible(p)?`aria-pressed="${selected}"`:''}>
-        ${portraitOf(p)}<span>${html(p.name)}</span>${tag?`<b>${tag}</b>`:''}</button>`;
+        ${portrait(p.avatar)}<span>${html(p.name)}</span>${tag?`<b>${tag}</b>`:''}</button>`;
     }).join('');
     if (stripHTML!==items) {
       strip.innerHTML=items;
@@ -125,7 +124,7 @@ globalThis.clubMobile = (function installMobileLayout() {
     if (focusId) list.sort((a,b)=>Number(b.id===focusId)-Number(a.id===focusId));
     content.innerHTML=list.map(p=>{
       const secret=view.phase==='lobby'?'':`<span>${html(p.secret ?? (p.id===view.me?'내 제시어 · ???':'제시어 선정 중'))}</span>`;
-      return `<div class="member-row ${p.id===focusId?'highlight':''}">${portraitOf(p)}
+      return `<div class="member-row ${p.id===focusId?'highlight':''}">${portrait(p.avatar)}
         <div><b>${p.number?p.number+'. ':''}${html(p.name)}${p.id===view.me?' (나)':''}</b>
         <small>${role(p)}${p.id===view.host?' · 방장':''}</small>${secret}</div>
         ${eligible(p)?`<button data-pick="${html(p.id)}">${chosen===p.id?'선택됨':'선택'}</button>`:''}
@@ -192,8 +191,8 @@ globalThis.clubMobile = (function installMobileLayout() {
       if (canPick()) find('#sheetTitle').textContent='답변자 선택';
       showPlayers();
     } else if (key==='avatars') {
-      const choices = [...find('#bottom').querySelectorAll('[data-avatar]')];
-      content.innerHTML=`<div class="characters">${choices.map((b,i)=>`<button data-character="${i}" class="${b.classList.contains('selected')?'selected':''}" ${b.disabled?'disabled':''}>${b.innerHTML}</button>`).join('')}</div>`;
+      const own=member(view.me);
+      content.innerHTML=characterGrid(own.avatar,own.ready,true);
     } else if (key==='settings') {
       content.innerHTML=`<button id="toggleSound">${html(find('#sound').textContent)}</button>`+
         (demo?'':`<button id="phoneLeave" class="danger">방 나가기</button>`);
@@ -291,7 +290,7 @@ globalThis.clubMobile = (function installMobileLayout() {
     const b=e.target.closest('button');
     if (!b) return;
     if (b.hasAttribute('data-character')) {
-      const original=find('#bottom').querySelectorAll('[data-avatar]')[Number(b.dataset.character)];
+      const original=find('#bottom').querySelector('[data-avatar="'+b.dataset.character+'"]');
       close();
       original?.click();
     } else if (b.hasAttribute('data-pick')) pick(b.dataset.pick);
