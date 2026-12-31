@@ -31,10 +31,31 @@ main{height:auto;min-height:0;align-items:stretch}.frame{overflow:hidden;min-hei
  .panel .choices button,.panel .actions button {padding-inline:10px}
 }
 @media(max-width:900px) {
- #stage:has(.timer-row) .hero {
+ #stage:has(.timer-row,.setup-progress) .hero {
   display:flex;max-width:100%;align-items:center;gap:12px;
  }
- #stage:has(.timer-row) .hero .portrait {width:62px;margin:0}
- #stage:has(.timer-row) .hero-label {flex:1;overflow-wrap:anywhere}
+ #stage:has(.timer-row,.setup-progress) .hero .portrait {width:62px;margin:0}
+ #stage:has(.timer-row,.setup-progress) .hero-label {flex:1;overflow-wrap:anywhere}
  #chat,#message {min-width:0}
 }
+
+/* A separate row for each part of the turn. */
+.duration-fields {display:grid;gap:14px;margin:16px 0;min-width:0}
+.duration-field {padding:0;border:0;margin:0;min-width:0}
+.duration-field legend {padding:0;margin:0 0 7px;color:#f1dfbb;font-size:14px;font-weight:700}
+.duration-field small {margin-left:5px;font-size:12px;font-weight:400;color:#c7b89b}
+.duration-options {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.duration-options label {position:relative;cursor:pointer;margin:0}
+.duration-options input {position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.duration-options span {
+ display:flex;justify-content:center;align-items:center;min-height:42px;
+ font-size:14px;font-weight:650;font-variant-numeric:tabular-nums;
+ background:#151a20;color:#e0ccaa;border:1px solid #766042;border-radius:2px
+}
+.duration-options label:hover span {border-color:#d5b782}
+.duration-options input:checked+span {
+ background:#205057;border-color:#efca84;color:#ffebbe;
+ box-shadow:inset 0 0 0 2px #14272c,inset 0 -4px 0 #efca84
+}
+.duration-options input:focus-visible+span {outline:3px solid #9fe8e8;outline-offset:2px}
+@media(max-width:370px){.duration-options span{font-size:13px}}

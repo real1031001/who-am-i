@@ -98,17 +98,67 @@ test('changing modes keeps the same deadline, drafts and warning count',()=>{
  context.now=20500;
  context.turnForm();
  context.tick();
- input.value='저는 실존 인물인가요?';
+ input.value='바다에 사나요?';
  context.switchMode('guess');
  assert.equal(input.value,'');
- input.value='장영실';
+ input.value='돌고래';
  context.now=21500;
  context.tick();
  context.switchMode('question');
- assert.equal(input.value,'저는 실존 인물인가요?');
+ assert.equal(input.value,'바다에 사나요?');
  context.switchMode('guess');
- assert.equal(input.value,'장영실');
+ assert.equal(input.value,'돌고래');
  assert.equal(timer.textContent,'9초');
  assert.equal(sounds.filter(f=>f===880).length,1);
  assert.equal(context.snapshot.deadline,30000);
+});
+
+test('create shows four options for each clock and only the host sends the two choices',async()=>{
+ const {context}=client();
+ const node=selector=>context.document.querySelector(selector);
+ const welcome=node('#welcome').innerHTML;
+ for(const key of ['questionSeconds','answerSeconds']){
+  const choices=[...welcome.matchAll(new RegExp('name="'+key+'" value="(\\d+)"( checked)?','g'))];
+  assert.deepEqual(choices.map(m=>m[1]),['30','60','90','120']);
+  assert.deepEqual(choices.filter(m=>m[2]).map(m=>m[1]),['30']);
+ }
+ assert.match(welcome,/내 제시어/);
+ node('#nickname').value='테스트';
+ node('#roomCode').value='ABC123';
+ node('input[name="questionSeconds"]:checked').value='90';
+ node('input[name="answerSeconds"]:checked').value='120';
+ context.sessionStorage.setItem=context.localStorage.setItem=()=>{};
+ const requests=[];
+ context.fetch=async(path,options)=>{
+  requests.push([path,JSON.parse(options.body)]);
+  return {ok:true,json:async()=>({})};
+ };
+ context.update=context.listen=()=>{};
+ await node('#create').onclick();
+ await node('#join').onclick();
+ assert.deepEqual(requests,[
+  ['/api/create',{name:'테스트',avatar:1,questionSeconds:90,answerSeconds:120}],
+  ['/api/join',{name:'테스트',avatar:1,code:'ABC123'}]
+ ]);
+});
+
+test('proposal and vote screens have progress but no clock, and hide candidates from the subject',()=>{
+ const {context}=client();
+ context.document.querySelectorAll=()=>[];
+ context.placeTimer=()=>assert.fail('a clock was mounted during word selection');
+ const render=(phase,me)=>{
+  context.snapshot={phase,me,subject:'a',players:[{id:'a',name:'가',avatar:1},{id:'b',name:'나',avatar:2}],
+   candidates:['펭귄','제주도'],deadline:null};
+  runInContext('state=snapshot;render()',context);
+  return context.document.querySelector('#stage').innerHTML;
+ };
+ for(const phase of ['propose','vote']){
+  const target=render(phase,'a');
+  assert.match(target,/id="progress"/);
+  assert.match(target,/시간 제한 없음/);
+  assert.doesNotMatch(target,/펭귄|제주도|id="word"|data-vote/);
+  const participant=render(phase,'b');
+  assert.match(participant,phase==='vote'?/data-vote/:/id="word"/);
+  assert.match(participant,/제시어/);
+ }
 });

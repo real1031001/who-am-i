@@ -1,17 +1,49 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Game} from '../game.mjs';
-function setup(n=3){let time=1000;const g=new Game({now:()=>time,pick:n=>n-1});let ids=Array.from({length:n},(_,i)=>g.add('P'+i,i));const act=(id,t,d={})=>g.action(id,t,{seq:g.seq,...d});const advance=ms=>{time+=ms;g.tick()};ids.forEach(id=>act(id,'ready',{ready:true}));act(ids[0],'start');return {g,ids,act,advance}}
-function start(n=3){const x=setup(n);while(x.g.phase==='propose'){let subject=x.g.subject;for(const id of x.ids.filter(id=>id!==subject))x.act(id,'propose',{text:'정답'+subject});}assert.equal(x.g.phase,'countdown');x.advance(10000);return x}
+function setup(n=3,settings={}){let time=1000;const g=new Game({...settings,now:()=>time,pick:n=>n-1});let ids=Array.from({length:n},(_,i)=>g.add('P'+i,i));const act=(id,t,d={})=>g.action(id,t,{seq:g.seq,...d});const advance=ms=>{time+=ms;g.tick()};ids.forEach(id=>act(id,'ready',{ready:true}));act(ids[0],'start');return {g,ids,act,advance}}
+function start(n=3,settings={}){const x=setup(n,settings);while(x.g.phase==='propose'){let subject=x.g.subject;for(const id of x.ids.filter(id=>id!==subject))x.act(id,'propose',{text:'정답'+subject});}assert.equal(x.g.phase,'countdown');x.advance(10000);return x}
 test('minimum players, duplicate names and host/ready constraints',()=>{let g=new Game();let a=g.add('a'),b=g.add('b');assert.throws(()=>g.add('a'));g.action(a,'ready',{ready:true});g.action(b,'ready',{ready:true});assert.throws(()=>g.action(a,'start'));let c=g.add('c');assert.throws(()=>g.action(b,'start'));assert.throws(()=>g.action(a,'start'));g.action(c,'ready',{ready:true});g.action(a,'start');assert.equal(g.phase,'propose')});
 test('deduplication, own voting, tie selection and subject secrecy',()=>{let {g,ids,act}=setup(4);let target=g.subject,others=ids.filter(id=>id!==target);act(others[0],'propose',{text:'가'});act(others[1],'propose',{text:'가'});act(others[2],'propose',{text:'나'});assert.deepEqual(g.candidates,['가','나']);assert.deepEqual(g.view(target).candidates,[]);assert.equal(g.view(target).ownProposal,null);act(others[0],'vote',{text:'가'});assert.throws(()=>act(others[0],'vote',{text:'나'}));act(others[1],'vote',{text:'가'});act(others[2],'vote',{text:'나'});assert.equal(g.p(target).secret,'가');assert.equal(g.view(target).players.find(p=>p.id===target).secret,null);assert.equal(g.view(others[0]).players.find(p=>p.id===target).secret,'가')});
-test('no proposal retries; lone proposal auto assigns; all abstain selects candidate',()=>{let {g,ids,act,advance}=setup();let target=g.subject;advance(15000);assert.equal(g.phase,'propose');assert.equal(g.subject,target);act(ids[1],'propose',{text:'혼자'});advance(15000);assert.equal(g.p(target).secret,'혼자');target=g.subject;let others=ids.filter(id=>id!==target);act(others[0],'propose',{text:'A'});act(others[1],'propose',{text:'B'});advance(15000);assert.equal(g.p(target).secret,'B')});
+test('proposals and anonymous votes wait for every eligible participant without a clock',()=>{
+ const {g,ids,act,advance}=setup();
+ const [subject,a,b]=ids;
+ const seq=g.seq;
+ assert.equal(g.deadline,null);
+ assert.throws(()=>act(subject,'propose',{text:'자기 제안'}));
+ assert.throws(()=>act(a,'propose',{text:'  '}),/제시어/);
+ act(a,'propose',{text:'붕어빵'});
+ advance(3600000);
+ assert.equal(g.seq,seq);
+ assert.equal(g.p(subject).secret,null);
+ assert.equal(g.view(subject).submitted.length,1);
+ act(b,'propose',{text:'제주도'});
+ assert.equal(g.phase,'vote');
+ assert.equal(g.deadline,null);
+ assert.throws(()=>act(subject,'vote',{text:'제주도'}));
+ act(a,'vote',{text:'제주도'});
+ advance(3600000);
+ assert.equal(g.phase,'vote');
+ assert.equal(g.view(subject).votesCount,1);
+ assert.ok(!JSON.stringify(g.view(subject)).includes('제주도'));
+ assert.equal(g.view(b).ownVote,null);
+ act(b,'vote',{text:'제주도'});
+ assert.equal(g.p(subject).secret,'제주도');
+ assert.equal(g.subject,a);
+ assert.equal(g.phase,'propose');
+ assert.equal(g.deadline,null);
+ assert.equal(g.view(a).votesCount,0);
+ act(subject,'propose',{text:'연필'});
+ act(b,'propose',{text:'연필'});
+ assert.equal(g.p(a).secret,'연필');
+ assert.equal(g.subject,b);
+});
 test('first lap cannot guess; timed-out turns count; exact match ranks and skips',()=>{let {g,ids,act,advance}=start();assert.equal(g.turn,ids[0]);assert.throws(()=>act(ids[0],'guess',{text:g.p(ids[0]).secret}));for(let i=0;i<ids.length;i++)advance(30000);assert.equal(g.round,2);act(ids[0],'guess',{text:g.p(ids[0]).secret});assert.equal(g.phase,'success');assert.equal(g.p(ids[0]).rank,1);assert.ok(g.view(ids[0]).players.every(p=>p.secret));advance(5000);assert.equal(g.turn,ids[1])});
-test('answerer is not turn owner; escaped users can answer; reveal lasts 5 sec',()=>{let {g,ids,act,advance}=start();g.p(ids[2]).rank=1;g.rank=1;act(ids[0],'question',{text:'실존?',target:ids[2]});assert.equal(g.turn,ids[0]);assert.equal(g.target,ids[2]);assert.throws(()=>act(ids[1],'answer',{text:'아니요'}));act(ids[2],'answer',{text:'예'});assert.equal(g.phase,'reveal');assert.equal(g.logs.length,1);advance(4999);assert.equal(g.phase,'reveal');advance(1);assert.equal(g.turn,ids[1])});
+test('answerer is not turn owner; escaped users can answer; reveal lasts 5 sec',()=>{let {g,ids,act,advance}=start();g.p(ids[2]).rank=1;g.rank=1;act(ids[0],'question',{text:'생물?',target:ids[2]});assert.equal(g.turn,ids[0]);assert.equal(g.target,ids[2]);assert.throws(()=>act(ids[1],'answer',{text:'아니요'}));act(ids[2],'answer',{text:'예'});assert.equal(g.phase,'reveal');assert.equal(g.logs.length,1);advance(4999);assert.equal(g.phase,'reveal');advance(1);assert.equal(g.turn,ids[1])});
 test('recognition half is enough, exact half with 4 voters, abstention not lowering denominator',()=>{let {g,ids,act,advance}=start(5);g.round=2;act(ids[0],'guess',{text:'별명'});assert.equal(g.view(ids[0]).players[0].secret,null);assert.equal(g.view(ids[1]).needed,2);act(ids[1],'judge',{accept:true});act(ids[2],'judge',{accept:true});advance(10000);assert.equal(g.p(ids[0]).rank,1)});
 test('recognition denominator fixed during departure and escaped users vote',()=>{let {g,ids,act,advance}=start(4);g.round=2;g.p(ids[3]).rank=1;g.rank=1;act(ids[0],'guess',{text:'별명'});assert.equal(g.view(ids[3]).canJudge,true);g.leave(ids[2]);assert.equal(g.view(ids[0]).needed,2);act(ids[1],'judge',{accept:true});advance(10000);assert.equal(g.phase,'miss');assert.equal(g.p(ids[0]).rank,null)});
 test('reconnect grace, host transfer, last remaining gets unsolved rank',()=>{let {g,ids,advance}=start();g.disconnect(ids[0]);advance(59000);assert.equal(g.p(ids[0]).left,false);g.connect(ids[0]);assert.equal(g.p(ids[0]).awayAt,null);g.disconnect(ids[0]);advance(60000);assert.equal(g.p(ids[0]).left,true);assert.equal(g.host,ids[1]);g.leave(ids[1]);assert.equal(g.phase,'results');assert.equal(g.p(ids[2]).result,'미탈출');assert.equal(g.p(ids[0]).rank,null)});
-test('timed out answer and stale actions cannot change next phase',()=>{let {g,ids,act,advance}=start();act(ids[0],'question',{text:'실존?',target:ids[1]});let seq=g.seq;advance(20000);assert.equal(g.phase,'reveal');assert.match(g.answer,/시간 내/);assert.throws(()=>g.action(ids[1],'answer',{seq,text:'late'}))});
+test('timed out answer and stale actions cannot change next phase',()=>{let {g,ids,act,advance}=start();act(ids[0],'question',{text:'생물?',target:ids[1]});let seq=g.seq;advance(30000);assert.equal(g.phase,'reveal');assert.match(g.answer,/시간 내/);assert.throws(()=>g.action(ids[1],'answer',{seq,text:'late'}))});
 test('setup subject departure skips safely and hidden proposal text never leaks',()=>{let {g,ids,act}=setup(4);act(ids[1],'propose',{text:'SECRETWORD'});assert.ok(!JSON.stringify(g.view(ids[0])).includes('SECRETWORD'));g.leave(ids[0]);assert.equal(g.subject,ids[1]);assert.equal(g.phase,'propose')});
 test('entire match reaches ranks and can return to lobby without carrying secrets',()=>{let {g,ids,act,advance}=start(4);for(let i=0;i<4;i++)advance(30000);for(let k=0;k<3;k++){let id=g.turn;act(id,'guess',{text:g.p(id).secret});advance(5000)}assert.equal(g.phase,'results');assert.deepEqual(g.players.map(p=>p.rank),[1,2,3,4]);assert.equal(g.players[3].result,'미탈출');act(ids[0],'return');assert.equal(g.phase,'lobby');assert.ok(g.players.every(p=>!p.ready&&!p.secret&&!p.rank&&!p.number))});
 test('30 second turns accept late questions, advance on timeout and keep the answer and reveal limits',()=>{
@@ -20,9 +52,9 @@ test('30 second turns accept late questions, advance on timeout and keep the ans
  const seq=g.seq;
  advance(29999);
  assert.equal(g.seq,seq);
- act(ids[0],'question',{text:'실존 인물인가요?',target:ids[1]});
+ act(ids[0],'question',{text:'손에 들 수 있나요?',target:ids[1]});
  assert.equal(g.phase,'answer');
- assert.equal(g.deadline-g.now(),20000);
+ assert.equal(g.deadline-g.now(),30000);
  act(ids[1],'answer',{text:'네'});
  assert.equal(g.deadline-g.now(),5000);
  advance(5000);
@@ -79,4 +111,77 @@ test('preview shows the first player on countdown and no player after the last c
  advance(5000);
  assert.equal(g.phase,'results');
  assert.equal(g.view(ids[2]).upNext,null);
+});
+
+test('every question and answer duration pair works independently, including guessing',()=>{
+ for(const questionSeconds of [30,60,90,120])for(const answerSeconds of [30,60,90,120]){
+  const {g,ids,act,advance}=start(3,{questionSeconds,answerSeconds});
+  assert.equal(g.view(ids[1]).questionSeconds,questionSeconds);
+  assert.equal(g.view(ids[2]).answerSeconds,answerSeconds);
+  assert.equal(g.deadline-g.now(),questionSeconds*1000);
+  advance(questionSeconds*1000-1);
+  act(ids[0],'question',{text:'동물인가요?',target:ids[1]});
+  assert.equal(g.deadline-g.now(),answerSeconds*1000);
+  advance(answerSeconds*1000-1);
+  assert.equal(g.phase,'answer');
+  advance(1);
+  assert.equal(g.phase,'reveal');
+  assert.equal(g.deadline-g.now(),5000);
+  advance(5000);
+  assert.equal(g.turn,ids[1]);
+  advance(questionSeconds*1000);
+  advance(questionSeconds*1000);
+  assert.equal(g.round,2);
+  advance(questionSeconds*1000-1);
+  act(ids[0],'guess',{text:'다른 답'});
+  assert.equal(g.phase,'judge');
+  assert.equal(g.deadline-g.now(),10000);
+ }
+});
+test('a disconnect keeps the untimed seat until the grace expires, and a departure cannot block voting',()=>{
+ const {g,ids,act,advance}=setup(4);
+ const [owner,a,b,c]=ids;
+ act(a,'propose',{text:'수달'});
+ act(b,'propose',{text:'연필'});
+ g.disconnect(c);
+ advance(59999);
+ assert.equal(g.phase,'propose');
+ assert.equal(g.view(a).eligible,3);
+ g.connect(c);
+ advance(120000);
+ assert.equal(g.phase,'propose');
+ g.disconnect(c);
+ advance(60000);
+ assert.equal(g.phase,'vote');
+ assert.equal(g.view(owner).eligible,2);
+ act(a,'vote',{text:'수달'});
+ g.leave(b);
+ assert.equal(g.p(owner).secret,'수달');
+ assert.equal(g.subject,a);
+ g.leave(owner);
+ assert.equal(g.phase,'results');
+});
+test('a departed voter is excluded from both the progress counter and the final tally',()=>{
+ const {g,ids,act}=setup(4);
+ const [subject,a,b,c]=ids;
+ for(const id of [a,b,c])act(id,'propose',{text:id===a?'펭귄':'빙하'});
+ act(a,'vote',{text:'펭귄'});
+ g.leave(a);
+ assert.equal(g.view(subject).votesCount,0);
+ assert.equal(g.view(subject).eligible,2);
+ act(b,'vote',{text:'빙하'});
+ assert.equal(g.phase,'vote');
+ act(c,'vote',{text:'빙하'});
+ assert.equal(g.p(subject).secret,'빙하');
+});
+test('room settings survive returning to the lobby and starting another match',()=>{
+ const {g,ids,act}=start(3,{questionSeconds:90,answerSeconds:60});
+ g.finish();
+ act(ids[0],'return');
+ for(const id of ids)act(id,'ready',{ready:true});
+ act(ids[0],'start',{questionSeconds:30,answerSeconds:120});
+ assert.equal(g.view(ids[2]).questionSeconds,90);
+ assert.equal(g.view(ids[2]).answerSeconds,60);
+ assert.equal(g.phase,'propose');
+ assert.equal(g.deadline,null);
 });

@@ -11,3 +11,46 @@
 #upNext {font-size:14px;font-weight:700;color:#f0d59f;min-width:0;overflow-wrap:anywhere}
 #upNext.mine {color:#a2ffcd;background:#12382f;border-left:3px solid #78e4af;padding:6px 10px}
 .panel > #upNext:not(:empty) {display:block;width:fit-content;margin-bottom:12px}
+
+.online .welcome-grid>* {min-width:0}
+.online .welcome h1 {margin:8px 0 12px;font-size:clamp(26px,3.1vw,40px);line-height:1.35;word-break:keep-all}
+.online .welcome h1 em {color:#efcd91;font-style:normal}
+.online .welcome .intro {margin:0 0 10px;word-break:keep-all}
+.online #welcome .portrait {width:180px;margin:0 auto}
+.online .osogil-more-games {margin:8px auto 0}
+.online .room-entry {display:flex;flex-direction:column;min-width:0}
+.online .room-entry label[for] {font-weight:bold}
+.online .create-room {padding:0 0 16px}
+.online .room-entry .actions {margin-top:10px}
+.online .join-room {
+ background:#251f19;border:1px solid #80633e;padding:14px;
+ display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 10px;align-items:stretch
+}
+.online .join-room label {grid-column:1/-1;margin:0;color:#efd59b;font-size:14px}
+.online .join-room input {min-width:0;padding:10px}
+.online .join-room button {padding-inline:14px}
+.online .has-invite .join-room {order:-1;margin-top:16px}
+.online .entry-hint {margin:12px 0 0;line-height:1.55;word-break:keep-all}
+.online .room-rules {border-block:1px solid #7b6340;padding:9px 0;margin:8px 0 16px;font-size:14px;line-height:1.7;color:#d2c4a9}
+.online .room-rules strong {color:#ffe1a4}
+.online .setup-progress {margin-top:20px;border-top:1px solid #766142;padding-top:12px;line-height:1.6}
+.online .setup-progress .progress {color:#a4e6da;font-size:15px;font-weight:700;margin:0 0 4px}
+.online .setup-progress small {color:#e3c998}
+.online .panel h1 {word-break:keep-all}
+@media(max-width:900px){
+ .online .welcome {max-width:540px;margin:8px auto}
+ .online .welcome-grid {gap:18px}
+ .online .intro-copy {position:relative}
+ .online .welcome h1 {font-size:26px;margin:6px 0 8px}
+ .online #welcome .portrait {width:78px;position:absolute;top:10px;right:0}
+ .online .welcome .intro {font-size:13px;line-height:1.6}
+ .online .osogil-more-games {margin:8px 0 0;min-height:34px;padding:6px 10px;width:fit-content}
+ .online #nickname,.online #roomCode {font-size:16px}
+}
+@media(max-width:420px){
+ .online .welcome {padding:14px}
+ .online .welcome h1 {font-size:23px}
+ .online #welcome .portrait {width:clamp(43px,15vw,60px);top:15px}
+ .online .join-room {padding:10px;gap:8px}
+ .online .join-room button {padding-inline:9px}
+}
