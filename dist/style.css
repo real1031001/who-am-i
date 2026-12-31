@@ -59,3 +59,5 @@ main{height:auto;min-height:0;align-items:stretch}.frame{overflow:hidden;min-hei
 }
 .duration-options input:focus-visible+span {outline:3px solid #9fe8e8;outline-offset:2px}
 @media(max-width:370px){.duration-options span{font-size:13px}}
+
+body:not(.is-mobile) .mobile-only, [hidden] {display:none!important}
